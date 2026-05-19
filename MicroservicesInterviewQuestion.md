@@ -816,6 +816,206 @@ Common patterns include:
 5. **Resiliency Patterns**
    - *Retry*, *Circuit Breaker*, *Bulkhead*, *Saga* (for distributed transactions)
 
+# 9  What is the Circuit Breaker Design Pattern in Microservices? How do you implement it in .NET?
+
+The **Circuit Breaker Design Pattern** is a resiliency pattern used in microservices to prevent cascading failures when a dependent service becomes unavailable or slow.
+
+It works similarly to an electrical circuit breaker:
+
+* When failures exceed a threshold, the circuit opens.
+* Requests are temporarily blocked instead of repeatedly calling the failed service.
+* After a timeout period, the circuit allows limited requests to test recovery.
+
+This helps:
+
+* improve system stability,
+* reduce unnecessary load,
+* and prevent thread/resource exhaustion.
+
+---
+
+# Circuit Breaker States
+
+## 1. Closed State
+
+Normal operation.
+
+Requests flow to downstream service.
+
+```txt
+Service A → Service B
+```
+
+If failures exceed threshold → Open state.
+
+---
+
+## 2. Open State
+
+Requests fail immediately.
+
+No calls are sent to downstream service.
+
+```txt
+Service A → Circuit Open → Fail Fast
+```
+
+After configured timeout → Half-Open.
+
+---
+
+## 3. Half-Open State
+
+Allows limited requests to check service recovery.
+
+* Success → Closed
+* Failure → Open again
+
+---
+
+# Real-Time Example
+
+Suppose:
+
+* Order Service calls Payment Service.
+* Payment Service becomes unavailable.
+
+Without Circuit Breaker:
+
+* Continuous retries
+* Increased CPU/thread usage
+* Possible complete system failure
+
+With Circuit Breaker:
+
+* Requests fail fast
+* Fallback response returned
+* System remains responsive
+
+---
+
+# How to Implement in .NET
+
+In .NET microservices, Circuit Breaker is commonly implemented using:
+
+* [Polly](https://www.pollydocs.org/?utm_source=chatgpt.com)
+
+Install packages:
+
+```bash
+dotnet add package Polly
+dotnet add package Microsoft.Extensions.Http.Polly
+```
+
+---
+
+# Program.cs Example
+
+```csharp
+using Polly;
+using Polly.Extensions.Http;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpClient("PaymentClient", client =>
+{
+    client.BaseAddress = new Uri("https://payment-api.com");
+})
+.AddPolicyHandler(GetCircuitBreakerPolicy());
+
+var app = builder.Build();
+
+app.Run();
+
+static IAsyncPolicy<HttpResponseMessage> GetCircuitBreakerPolicy()
+{
+    return HttpPolicyExtensions
+        .HandleTransientHttpError()
+        .CircuitBreakerAsync(
+            handledEventsAllowedBeforeBreaking: 3,
+            durationOfBreak: TimeSpan.FromSeconds(30)
+        );
+}
+```
+
+---
+
+# Explanation
+
+If 3 consecutive failures occur:
+
+* Circuit opens for 30 seconds.
+* During that period, requests fail immediately.
+* After 30 seconds, circuit enters Half-Open state.
+
+---
+
+# Service Usage Example
+
+```csharp
+public class PaymentService
+{
+    private readonly HttpClient _httpClient;
+
+    public PaymentService(IHttpClientFactory factory)
+    {
+        _httpClient = factory.CreateClient("PaymentClient");
+    }
+
+    public async Task<string> GetPaymentStatus()
+    {
+        var response = await _httpClient.GetAsync("/status");
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadAsStringAsync();
+    }
+}
+```
+
+---
+
+# Retry + Circuit Breaker Together
+
+Production systems usually combine both:
+
+```csharp
+.AddPolicyHandler(
+    HttpPolicyExtensions
+        .HandleTransientHttpError()
+        .RetryAsync(3)
+)
+.AddPolicyHandler(
+    HttpPolicyExtensions
+        .HandleTransientHttpError()
+        .CircuitBreakerAsync(5, TimeSpan.FromSeconds(30))
+);
+```
+
+---
+
+# Best Practices
+
+* Add Timeout policy
+* Add Fallback response
+* Monitor/log circuit state changes
+* Use centralized logging/monitoring
+
+---
+
+# Difference Between Retry and Circuit Breaker
+
+| Retry                    | Circuit Breaker             |
+| ------------------------ | --------------------------- |
+| Retries failed requests  | Stops requests temporarily  |
+| Handles transient issues | Handles persistent failures |
+| May increase load        | Reduces load                |
+
+---
+
+# Interview Closing Statement
+
+> We implemented Circuit Breaker in our .NET microservices using Polly with HttpClientFactory. It helped prevent cascading failures when dependent services were unavailable and improved overall resiliency by combining retry, timeout, and fallback policies.
 
 
 
