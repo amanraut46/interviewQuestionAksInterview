@@ -300,3 +300,466 @@ print(colCount);
 
 ---
 
+# 10 **What if the database column name and entity property name are different in Entity Framework Core Database First? How do you map them?**
+
+# Answer
+
+If:
+
+* Database column name is different
+* Entity property name is different
+
+then we use:
+
+```txt id="n7ghj5"
+HasColumnName()
+```
+
+inside:
+
+```txt id="43kzve"
+OnModelCreating()
+```
+
+to map them manually.
+
+---
+
+# Example
+
+## Database Table
+
+```sql id="mj0a3f"
+CREATE TABLE Employee
+(
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(100),
+    emp_email VARCHAR(100)
+)
+```
+
+---
+
+# Entity Class
+
+```csharp id="jlwm2q"
+public class Employee
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; }
+
+    public string Email { get; set; }
+}
+```
+
+Here:
+
+| Database Column | Entity Property |
+| --------------- | --------------- |
+| emp_id          | Id              |
+| emp_name        | Name            |
+| emp_email       | Email           |
+
+Names are different.
+
+---
+
+# Mapping in DbContext
+
+```csharp id="5jlwm"
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Employee>(entity =>
+    {
+        entity.ToTable("Employee");
+
+        entity.Property(e => e.Id)
+              .HasColumnName("emp_id");
+
+        entity.Property(e => e.Name)
+              .HasColumnName("emp_name");
+
+        entity.Property(e => e.Email)
+              .HasColumnName("emp_email");
+    });
+}
+```
+
+---
+
+# How It Works
+
+Entity Framework understands:
+
+```txt id="7jlwm"
+Id      -> emp_id
+Name    -> emp_name
+Email   -> emp_email
+```
+
+Even though names are different.
+
+---
+
+# Using Data Annotation Alternative
+
+You can also use:
+
+```txt id="jlwm1x"
+[Column]
+```
+
+attribute.
+
+---
+
+# Example
+
+```csharp id="mjlwm1"
+using System.ComponentModel.DataAnnotations.Schema;
+
+public class Employee
+{
+    [Column("emp_id")]
+    public int Id { get; set; }
+
+    [Column("emp_name")]
+    public string Name { get; set; }
+
+    [Column("emp_email")]
+    public string Email { get; set; }
+}
+```
+
+---
+
+# Which Approach is Better?
+
+| Approach                     | Recommended               |
+| ---------------------------- | ------------------------- |
+| Fluent API (`HasColumnName`) | ✅ Best for Database First |
+| Data Annotation (`[Column]`) | Small projects            |
+
+---
+
+# Real-Time Example
+
+Database:
+
+```txt id="jlwm2m"
+tbl_employee
+emp_nm
+emp_mail
+```
+
+Application Model:
+
+```txt id="6jlwm"
+Employee
+Name
+Email
+```
+
+Mapping helps maintain:
+
+* Clean coding standards
+* Readable entity names
+* Legacy database compatibility
+
+---
+
+# Important Interview Points
+
+## Why use different property names?
+
+Because:
+
+* Old database naming conventions may exist
+* Application follows clean C# naming standards
+
+Example:
+
+```txt id="xjlwm"
+DB Column: emp_nm
+C# Property: EmployeeName
+```
+---
+
+# 11 **How do you implement pagination in LINQ / Entity Framework Core? Explain with example.**
+
+---
+
+# Answer
+
+Pagination is used to:
+
+* Fetch limited records
+* Improve performance
+* Reduce API response size
+* Handle large datasets efficiently
+
+In LINQ, pagination is implemented using:
+
+```txt id="f0x9sm"
+Skip()
+Take()
+```
+
+---
+
+# Formula
+
+```txt id="0y3g4l"
+Skip((PageNumber - 1) * PageSize)
+Take(PageSize)
+```
+
+---
+
+# Example Scenario
+
+Suppose:
+
+* Total Employees = 1000
+* Page Size = 10
+
+### Page 1
+
+```txt id="jlwm9d"
+Skip(0).Take(10)
+```
+
+### Page 2
+
+```txt id="jlwm8t"
+Skip(10).Take(10)
+```
+
+### Page 3
+
+```txt id="jlwm7n"
+Skip(20).Take(10)
+```
+
+---
+
+# Entity Example
+
+```csharp id="jlwm3n"
+public class Employee
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; }
+
+    public string Email { get; set; }
+}
+```
+
+---
+
+# Pagination Using LINQ
+
+```csharp id="5gjlwm"
+int pageNumber = 2;
+int pageSize = 5;
+
+var employees = await _context.Employees
+    .OrderBy(x => x.Id)
+    .Skip((pageNumber - 1) * pageSize)
+    .Take(pageSize)
+    .ToListAsync();
+```
+
+---
+
+# Generated SQL Query
+
+Entity Framework converts it into:
+
+```sql id="jlwm6r"
+SELECT *
+FROM Employee
+ORDER BY Id
+OFFSET 5 ROWS
+FETCH NEXT 5 ROWS ONLY
+```
+
+---
+
+# API Example
+
+```csharp id="jlwm2v"
+[HttpGet]
+public async Task<IActionResult> GetEmployees(
+    int pageNumber = 1,
+    int pageSize = 10)
+{
+    var employees = await _context.Employees
+        .OrderBy(x => x.Id)
+        .Skip((pageNumber - 1) * pageSize)
+        .Take(pageSize)
+        .ToListAsync();
+
+    return Ok(employees);
+}
+```
+
+---
+
+# URL Example
+
+```txt id="jlwm1q"
+api/employee?pageNumber=2&pageSize=10
+```
+
+---
+
+# Pagination Response Model
+
+```csharp id="jlwm0v"
+public class PagedResponse<T>
+{
+    public int PageNumber { get; set; }
+
+    public int PageSize { get; set; }
+
+    public int TotalRecords { get; set; }
+
+    public List<T> Data { get; set; }
+}
+```
+
+---
+
+# Complete Example with Total Count
+
+```csharp id="8jlwm"
+[HttpGet]
+public async Task<IActionResult> GetEmployees(
+    int pageNumber = 1,
+    int pageSize = 10)
+{
+    var totalRecords = await _context.Employees.CountAsync();
+
+    var employees = await _context.Employees
+        .OrderBy(x => x.Id)
+        .Skip((pageNumber - 1) * pageSize)
+        .Take(pageSize)
+        .ToListAsync();
+
+    var response = new PagedResponse<Employee>
+    {
+        PageNumber = pageNumber,
+        PageSize = pageSize,
+        TotalRecords = totalRecords,
+        Data = employees
+    };
+
+    return Ok(response);
+}
+```
+
+---
+
+# Sample Response
+
+```json id="jlwm5k"
+{
+  "pageNumber": 1,
+  "pageSize": 10,
+  "totalRecords": 100,
+  "data": [
+    {
+      "id": 1,
+      "name": "Aman"
+    }
+  ]
+}
+```
+
+---
+
+# Why OrderBy is Important?
+
+Without:
+
+```csharp id="jlwm4h"
+OrderBy()
+```
+
+pagination may return inconsistent results.
+
+Correct:
+
+```csharp id="jlwm3h"
+.OrderBy(x => x.Id)
+.Skip()
+.Take()
+```
+
+---
+
+# Real-Time Usage
+
+Used in:
+
+* Employee listing
+* Product catalog
+* Order history
+* Banking transactions
+* Admin dashboards
+
+Example:
+
+```txt id="jlwm2s"
+Amazon product listing
+LinkedIn connections
+Gmail inbox
+```
+
+---
+
+# Performance Optimization
+
+Best Practices:
+
+* Always use `OrderBy`
+* Use indexing on sorting column
+* Avoid loading all records
+* Use projection (`Select`)
+* Use async queries
+
+---
+
+# Advanced Pagination (Projection)
+
+```csharp id="jlwm1l"
+var employees = await _context.Employees
+    .OrderBy(x => x.Id)
+    .Skip((pageNumber - 1) * pageSize)
+    .Take(pageSize)
+    .Select(x => new EmployeeDto
+    {
+        Id = x.Id,
+        Name = x.Name
+    })
+    .ToListAsync();
+```
+
+---
+
+# Important Interview Points
+
+## Difference Between Skip and Take
+
+| Method | Purpose        |
+| ------ | -------------- |
+| Skip() | Ignore records |
+| Take() | Fetch records  |
+
+---
+
+
+

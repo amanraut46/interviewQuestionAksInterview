@@ -274,5 +274,833 @@ Hoisting is JavaScript’s default behavior of moving **declarations** (not init
 * Functions → fully hoisted (declaration), but function expressions are not.
 
 ---
+# 4 **How do you log information when a React component is unmounted? Explain with example.**
+
+---
+
+# Answer
+
+In React, when a component is removed from the UI, it is called:
+
+```txt id="u4m8zr"
+Component Unmounting
+```
+
+To log information during unmounting, we use:
+
+```txt id="8j2qkx"
+useEffect cleanup function
+```
+
+---
+
+# Syntax
+
+```javascript id="r7p1dv"
+useEffect(() => {
+
+    // Component Mounted
+
+    return () => {
+        // Component Unmounted
+    };
+
+}, []);
+```
+
+The function inside:
+
+```javascript id="x3n9tb"
+return ()
+```
+
+executes when component unmounts.
+
+---
+
+# Example
+
+```jsx id="6jlwm"
+import React, { useEffect } from "react";
+
+function Dashboard() {
+
+    useEffect(() => {
+
+        console.log("Dashboard Mounted");
+
+        return () => {
+            console.log("Dashboard Unmounted");
+        };
+
+    }, []);
+
+    return (
+        <div>
+            Dashboard Component
+        </div>
+    );
+}
+
+export default Dashboard;
+```
+
+---
+
+# Output
+
+When component loads:
+
+```txt id="5jlwm"
+Dashboard Mounted
+```
+
+When component removed:
+
+```txt id="2jlwm"
+Dashboard Unmounted
+```
+
+---
+
+# Real-Time Usage
+
+Used for:
+
+* Logging
+* Cleanup
+* Remove event listeners
+* Clear timers
+* Cancel API calls
+* Close WebSocket connections
+
+---
+
+# Example with Timer Cleanup
+
+```jsx id="9jlwm"
+import React, { useEffect } from "react";
+
+function TimerComponent() {
+
+    useEffect(() => {
+
+        const timer = setInterval(() => {
+            console.log("Running...");
+        }, 1000);
+
+        return () => {
+
+            clearInterval(timer);
+
+            console.log("Timer Cleared");
+        };
+
+    }, []);
+
+    return <h1>Timer Component</h1>;
+}
+
+export default TimerComponent;
+```
+
+---
+
+# Why Cleanup is Important?
+
+Without cleanup:
+
+* Memory leaks can happen
+* Multiple event subscriptions occur
+* Performance issues happen
+
+---
+
+# Component Lifecycle in Functional Component
+
+```txt id="3jlwm"
+Mount → Update → Unmount
+```
+
+`useEffect` handles all lifecycle stages.
+
+---
+
+# Equivalent Class Component
+
+```jsx id="1jlwm"
+componentWillUnmount()
+{
+    console.log("Component Unmounted");
+}
+```
+
+Functional components use:
+
+```txt id="7jlwm"
+useEffect cleanup
+```
+
+instead of:
+
+```txt id="0jlwm"
+componentWillUnmount
+```
+
+---
+
+# Common Real-Time Example
+
+```txt id="4jlwm"
+User navigates from Dashboard to Profile page
+Dashboard component unmounts
+Cleanup executes
+```
+
+---
+
+# Important Interview Points
+
+## When cleanup function executes?
+
+* Before component unmount
+* Before next effect execution
+
+---
+
+## Why use empty dependency array `[]`?
+
+```javascript id="8jlwm"
+useEffect(() => {
+
+}, []);
+```
+
+Means:
+
+```txt id="9jlwm"
+Run only once after component mount
+```
+
+# 6 **What is the difference between `useMemo` and `useCallback` in React? Explain with real-time examples.**
+
+---
+
+# Answer
+
+Both:
+
+* `useMemo`
+* `useCallback`
+
+are React performance optimization hooks.
+
+But the main difference is:
+
+| Hook          | Returns           |
+| ------------- | ----------------- |
+| `useMemo`     | Memoized value    |
+| `useCallback` | Memoized function |
+
+---
+
+# useMemo
+
+`useMemo` caches:
+
+```txt id="y2k8qm"
+Calculated value
+```
+
+to avoid expensive recalculation on every render.
+
+---
+
+# Syntax
+
+```javascript id="m4p1zr"
+const memoizedValue = useMemo(() => {
+    return expensiveCalculation(data);
+}, [data]);
+```
+
+---
+
+# Example of useMemo
+
+```jsx id="7jlwm"
+import React, { useMemo, useState } from "react";
+
+function App() {
+
+    const [count, setCount] = useState(0);
+
+    const [number, setNumber] = useState(5);
+
+    const squaredValue = useMemo(() => {
+
+        console.log("Calculating...");
+
+        return number * number;
+
+    }, [number]);
+
+    return (
+        <div>
+            <h2>{squaredValue}</h2>
+
+            <button onClick={() => setCount(count + 1)}>
+                Count {count}
+            </button>
+        </div>
+    );
+}
+
+export default App;
+```
+
+---
+
+# Benefit
+
+When `count` changes:
+
+```txt id="jlwm9x"
+Calculation does NOT run again
+```
+
+because:
+
+```txt id="5jlwm"
+number
+```
+
+did not change.
+
+---
+
+# useCallback
+
+`useCallback` caches:
+
+```txt id="2jlwm"
+Function reference
+```
+
+to prevent unnecessary function recreation.
+
+---
+
+# Syntax
+
+```javascript id="0jlwm"
+const memoizedFunction = useCallback(() => {
+    doSomething();
+}, [dependency]);
+```
+
+---
+
+# Example of useCallback
+
+```jsx id="3jlwm"
+import React, { useState, useCallback } from "react";
+
+function App() {
+
+    const [count, setCount] = useState(0);
+
+    const handleClick = useCallback(() => {
+        console.log("Button Clicked");
+    }, []);
+
+    return (
+        <div>
+            <button onClick={handleClick}>
+                Click Me
+            </button>
+
+            <button onClick={() => setCount(count + 1)}>
+                Count {count}
+            </button>
+        </div>
+    );
+}
+
+export default App;
+```
+
+---
+
+# Why useCallback?
+
+Without `useCallback`:
+
+```txt id="4jlwm"
+New function created on every render
+```
+
+This can cause:
+
+* Unnecessary child re-renders
+* Performance issues
+
+especially with:
+
+```txt id="8jlwm"
+React.memo
+```
+
+---
+
+# Real-Time Example
+
+## useMemo
+
+Used for:
+
+* Filtering large lists
+* Complex calculations
+* Sorting data
+* Expensive computations
+
+Example:
+
+```txt id="9jlwm"
+E-commerce product filtering
+```
+
+---
+
+## useCallback
+
+Used for:
+
+* Event handlers
+* Passing functions to child components
+* Preventing child re-render
+
+Example:
+
+```txt id="1jlwm"
+Button click handler passed to child component
+```
+
+---
+
+# Difference Table
+
+| Feature  | useMemo               | useCallback                     |
+| -------- | --------------------- | ------------------------------- |
+| Returns  | Value                 | Function                        |
+| Purpose  | Cache calculation     | Cache function                  |
+| Use Case | Expensive computation | Function reference optimization |
+| Executes | Function immediately  | Function only on call           |
+
+---
+
+# Important Concept
+
+## useCallback Internally
+
+```javascript id="6jlwm"
+useCallback(fn, deps)
+```
+
+is similar to:
+
+```javascript id="7jlwm"
+useMemo(() => fn, deps)
+```
+
+---
+
+# Child Re-Render Problem Example
+
+Without `useCallback`:
+
+```jsx id="0xjlwm"
+<Child onClick={() => console.log("Click")} />
+```
+
+Every render:
+
+```txt id="2xjlwm"
+New function reference created
+```
+
+Child re-renders again.
+
+---
+
+# With useCallback
+
+```jsx id="9xjlwm"
+const handleClick = useCallback(() => {
+    console.log("Click");
+}, []);
+
+<Child onClick={handleClick} />
+```
+
+Now:
+
+```txt id="8xjlwm"
+Same function reference reused
+```
+
+---
+
+# Important Interview Points
+
+## Should we use everywhere?
+
+❌ No
+
+Overusing can:
+
+* Increase memory usage
+* Reduce readability
+
+Use only for optimization.
+
+---
+
+# 7 **How do you optimize a React.js application? Explain different optimization techniques with real-time examples.**
+
+---
+
+# Answer
+
+React application optimization means:
+
+```txt id="x4m9qc"
+Improving performance, reducing unnecessary rendering,
+and making application faster and scalable.
+```
+
+---
+
+# Main React Optimization Techniques
+
+1. `React.memo`
+2. `useMemo`
+3. `useCallback`
+4. Code Splitting
+5. Lazy Loading
+6. Debouncing / Throttling
+7. Virtualization
+8. Avoid Unnecessary Re-renders
+9. Proper State Management
+10. API Optimization
+
+---
+
+# 1. React.memo
+
+Used to prevent:
+
+```txt id="m7q2pk"
+Unnecessary child component re-render
+```
+
+---
+
+# Example
+
+```jsx id="5jlwm"
+const Child = React.memo(({ name }) => {
+
+    console.log("Child Rendered");
+
+    return <h1>{name}</h1>;
+});
+```
+
+If props don't change:
+
+```txt id="9jlwm"
+Component will not re-render
+```
+
+---
+
+# 2. useMemo
+
+Used to cache:
+
+```txt id="3jlwm"
+Expensive calculations
+```
+
+---
+
+# Example
+
+```jsx id="2jlwm"
+const filteredUsers = useMemo(() => {
+    return users.filter(x => x.active);
+}, [users]);
+```
+
+Avoids recalculating on every render.
+
+---
+
+# 3. useCallback
+
+Used to cache:
+
+```txt id="7jlwm"
+Function references
+```
+
+---
+
+# Example
+
+```jsx id="0jlwm"
+const handleClick = useCallback(() => {
+    console.log("Clicked");
+}, []);
+```
+
+Helps prevent child re-render.
+
+---
+
+# 4. Code Splitting
+
+Load only required JavaScript bundles.
+
+---
+
+# Example
+
+```jsx id="1jlwm"
+const Dashboard = React.lazy(() => import("./Dashboard"));
+```
+
+---
+
+# Use with Suspense
+
+```jsx id="4jlwm"
+<Suspense fallback={<h1>Loading...</h1>}>
+    <Dashboard />
+</Suspense>
+```
+
+---
+
+# Benefit
+
+```txt id="6jlwm"
+Faster initial page load
+```
+
+---
+
+# 5. Lazy Loading Images
+
+Load images only when visible.
+
+Example:
+
+```html id="8jlwm"
+<img loading="lazy" src="image.jpg" />
+```
+
+---
+
+# 6. Debouncing
+
+Used to reduce:
+
+```txt id="9xjlwm"
+Frequent API calls
+```
+
+---
+
+# Example
+
+Search API call after user stops typing.
+
+Libraries:
+
+* lodash debounce
+* custom debounce
+
+---
+
+# Example
+
+```javascript id="3xjlwm"
+const debouncedSearch = debounce(searchApi, 500);
+```
+
+---
+
+# 7. Virtualization
+
+For large lists:
+
+* Render only visible items
+
+Library:
+
+```txt id="1xjlwm"
+react-window
+```
+
+---
+
+# Example
+
+```txt id="7xjlwm"
+10,000 records → render only visible rows
+```
+
+Used in:
+
+* Data grids
+* Infinite scrolling
+
+---
+
+# 8. Avoid Inline Functions
+
+❌ Bad
+
+```jsx id="5xjlwm"
+<button onClick={() => handleClick()} />
+```
+
+Creates new function every render.
+
+---
+
+# Better
+
+```jsx id="2xjlwm"
+<button onClick={handleClick} />
+```
+
+---
+
+# 9. Proper State Management
+
+Avoid:
+
+```txt id="4xjlwm"
+Unnecessary global state
+```
+
+Use:
+
+* Context API
+* Redux Toolkit
+* Zustand
+
+properly.
+
+---
+
+# 10. API Optimization
+
+Techniques:
+
+* Pagination
+* Caching
+* Infinite scrolling
+* Request cancellation
+
+---
+
+# Example
+
+```txt id="0xjlwm"
+Load 10 records instead of 10,000
+```
+
+---
+
+# Real-Time Optimization Example
+
+## E-Commerce Website
+
+Optimization:
+
+* Lazy load product images
+* Pagination for products
+* Memoize filters
+* Debounce search
+* Code split routes
+
+Result:
+
+```txt id="8yjlwm"
+Fast page loading and smooth UI
+```
+
+---
+
+# Bundle Optimization
+
+Use:
+
+```txt id="6yjlwm"
+npm run build
+```
+
+React creates optimized production build.
+
+---
+
+# Analyze Bundle Size
+
+Tool:
+
+```txt id="3yjlwm"
+webpack-bundle-analyzer
+```
+
+---
+
+# Common Performance Problems
+
+| Problem               | Solution       |
+| --------------------- | -------------- |
+| Frequent re-render    | React.memo     |
+| Expensive calculation | useMemo        |
+| Function recreation   | useCallback    |
+| Large bundle size     | Code splitting |
+| Slow search API       | Debounce       |
+| Huge list rendering   | Virtualization |
+
+---
+
+# Important Interview Points
+
+## Why React re-renders?
+
+* State changes
+* Parent re-render
+* Props changes
+* Context changes
+
+---
+
+## Production Build Benefits
+
+```txt id="1yjlwm"
+Minified JS
+Compressed files
+Better performance
+```
+
+---
+
 
 

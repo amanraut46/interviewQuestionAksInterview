@@ -1956,6 +1956,997 @@ To host an application on **Internet Information Services (IIS)**, follow these 
 
 ---
 
+# 46 **How do you create a custom exception handling middleware in ASP.NET Core? Explain with real-time usage.**
+
+---
+
+## Answer
+
+Custom Exception Middleware is used to handle all unhandled exceptions globally in one place instead of using `try-catch` in every controller or service.
+
+It helps to:
+
+* Return standard error responses
+* Log exceptions
+* Hide sensitive information
+* Improve maintainability
+
+---
+
+# Flow
+
+```txt id="7ep1kw"
+Request -> Middleware -> Controller/Service -> Exception Occurs
+        -> Custom Exception Middleware catches exception
+        -> Returns proper JSON response
+```
+
+---
+
+# Step 1: Create Custom Exception Middleware
+
+```csharp id="w3s2pn"
+using System.Net;
+using System.Text.Json;
+
+public class ExceptionMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionMiddleware> _logger;
+
+    public ExceptionMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, ex.Message);
+
+            await HandleExceptionAsync(context, ex);
+        }
+    }
+
+    private static Task HandleExceptionAsync(
+        HttpContext context,
+        Exception exception)
+    {
+        context.Response.ContentType = "application/json";
+
+        var response = new ApiExceptionResponse();
+
+        switch (exception)
+        {
+            case ApplicationException:
+                context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+                response.Message = exception.Message;
+                break;
+
+            case KeyNotFoundException:
+                context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                response.Message = exception.Message;
+                break;
+
+            default:
+                context.Response.StatusCode =
+                    (int)HttpStatusCode.InternalServerError;
+
+                response.Message = "Internal Server Error";
+                break;
+        }
+
+        var jsonResponse = JsonSerializer.Serialize(response);
+
+        return context.Response.WriteAsync(jsonResponse);
+    }
+}
+```
+
+---
+
+# Step 2: Create Response Model
+
+```csharp id="g9vhck"
+public class ApiExceptionResponse
+{
+    public int StatusCode { get; set; }
+
+    public string Message { get; set; }
+}
+```
+
+---
+
+# Step 3: Register Middleware in Program.cs
+
+```csharp id="35jlwm"
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+
+var app = builder.Build();
+
+app.UseMiddleware<ExceptionMiddleware>();
+
+app.MapControllers();
+
+app.Run();
+```
+
+---
+
+# Step 4: Throw Exception from Controller
+
+```csharp id="p2n6ru"
+[ApiController]
+[Route("api/[controller]")]
+public class EmployeeController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get()
+    {
+        throw new Exception("Something went wrong");
+    }
+}
+```
+
+---
+
+# Response
+
+```json
+{
+  "message": "Internal Server Error"
+}
+```
+
+---
+
+# Real-Time Usage
+
+Example:
+
+* Banking API
+* E-commerce payment service
+* Healthcare system
+* Microservices APIs
+
+Instead of exposing:
+
+```txt id="81r1gc"
+SQL Connection Failed at line 45
+```
+
+We return:
+
+```json
+{
+  "message": "Internal Server Error"
+}
+```
+
+This improves security and standardization.
+
+---
+
+# Custom Exception Example
+
+## Create Custom Exception
+
+```csharp id="omx3kl"
+public class UserNotFoundException : Exception
+{
+    public UserNotFoundException(string message)
+        : base(message)
+    {
+    }
+}
+```
+
+## Throw Exception
+
+```csharp id="jlwm9e"
+throw new UserNotFoundException("User not found");
+```
+
+## Handle in Middleware
+
+```csharp id="ptu3hi"
+case UserNotFoundException:
+    context.Response.StatusCode = 404;
+    response.Message = exception.Message;
+    break;
+```
+
+---
+
+# Important Interview Points
+
+## Why use Exception Middleware?
+
+* Centralized exception handling
+* Clean controller code
+* Logging support
+* Standard API response
+* Better security
+
+---
+
+## Difference Between Middleware Exception Handling and Try-Catch
+
+| Try-Catch                | Middleware        |
+| ------------------------ | ----------------- |
+| Repeated in every method | Centralized       |
+| Difficult maintenance    | Easy maintenance  |
+| Controller-level         | Application-level |
+| Not scalable             | Scalable          |
+
+---
+
+# 47 **How do you create a custom extension method similar to `TryParse` in C# to convert `EmployeeModel` into `EmployeeDto` and return `false` if any required property is missing?**
+
+
+# Answer
+
+We can create a custom extension method like:
+
+```txt id="xzv91q"
+TryParse()
+```
+
+which:
+
+* Validates all required properties
+* Converts model to DTO
+* Returns:
+
+  * `true` → if parsing successful
+  * `false` → if validation fails
+
+This follows the same pattern as:
+
+```csharp id="2q8vkl"
+int.TryParse()
+```
+
+---
+
+# Step 1: Create EmployeeModel
+
+```csharp id="4jlwm"
+public class EmployeeModel
+{
+    public string Name { get; set; }
+
+    public string Email { get; set; }
+
+    public int? Age { get; set; }
+}
+```
+
+---
+
+# Step 2: Create EmployeeDto
+
+```csharp id="jlwm9m"
+public class EmployeeDto
+{
+    public string Name { get; set; }
+
+    public string Email { get; set; }
+
+    public int Age { get; set; }
+}
+```
+
+---
+
+# Step 3: Create Extension Method
+
+```csharp id="jlwm7z"
+public static class EmployeeExtensions
+{
+    public static bool TryParseToDto(
+        this EmployeeModel model,
+        out EmployeeDto employeeDto)
+    {
+        employeeDto = null;
+
+        // Validation
+        if (model == null)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(model.Name))
+            return false;
+
+        if (string.IsNullOrWhiteSpace(model.Email))
+            return false;
+
+        if (!model.Age.HasValue)
+            return false;
+
+        // Mapping
+        employeeDto = new EmployeeDto
+        {
+            Name = model.Name,
+            Email = model.Email,
+            Age = model.Age.Value
+        };
+
+        return true;
+    }
+}
+```
+
+---
+
+# Step 4: Usage
+
+```csharp id="jlwm5x"
+class Program
+{
+    static void Main()
+    {
+        var employeeModel = new EmployeeModel
+        {
+            Name = "Aman",
+            Email = "aman@test.com",
+            Age = 25
+        };
+
+        if (employeeModel.TryParseToDto(out EmployeeDto dto))
+        {
+            Console.WriteLine("Parse Successful");
+
+            Console.WriteLine(dto.Name);
+            Console.WriteLine(dto.Email);
+            Console.WriteLine(dto.Age);
+        }
+        else
+        {
+            Console.WriteLine("Parse Failed");
+        }
+    }
+}
+```
+
+---
+
+# Output
+
+```txt id="jlwm2d"
+Parse Successful
+Aman
+aman@test.com
+25
+```
+
+---
+
+# Failure Example
+
+```csharp id="jlwm4p"
+var employeeModel = new EmployeeModel
+{
+    Name = "Aman",
+    Email = "",
+    Age = null
+};
+```
+
+Output:
+
+```txt id="jlwm1u"
+Parse Failed
+```
+
+---
+
+# Why Use TryParse Pattern?
+
+Benefits:
+
+* Avoid exceptions
+* Cleaner validation
+* Safe conversion
+* Better performance
+* Standard coding practice
+
+---
+
+# Real-Time Usage
+
+Used in:
+
+* API request validation
+* DTO mapping
+* CSV import processing
+* File parsing
+* External service response mapping
+
+Example:
+
+```txt id="jlwm6y"
+Incoming API model validated before converting to DTO
+```
+
+---
+
+# Advanced Version (Generic Result)
+
+You can also return validation messages.
+
+Example:
+
+```csharp id="jlwm0n"
+public static bool TryParseToDto(
+    this EmployeeModel model,
+    out EmployeeDto dto,
+    out string errorMessage)
+```
+
+---
+
+# Important Interview Points
+
+## Why use Extension Method?
+
+To add custom functionality without modifying original class.
+
+---
+
+## Why use out parameter?
+
+To return converted object along with success/failure result.
+
+---
+
+## Difference between Parse and TryParse
+
+| Parse            | TryParse           |
+| ---------------- | ------------------ |
+| Throws exception | Returns bool       |
+| Unsafe           | Safe               |
+| Expensive        | Better performance |
+
+# 48 **What is `HttpContext` in ASP.NET Core? Explain its real-time usage.**
+
+---
+
+# Answer
+
+`HttpContext` represents the current HTTP request and response information in ASP.NET Core.
+
+It contains:
+
+* Request details
+* Response details
+* User information
+* Session data
+* Headers
+* Cookies
+* Items
+* Connection info
+
+Every HTTP request has its own `HttpContext`.
+
+---
+
+# Request Flow
+
+```txt id="c4j9vl"
+Client Request
+      ↓
+ASP.NET Core Pipeline
+      ↓
+HttpContext Created
+      ↓
+Middleware / Controller / Service Uses It
+      ↓
+Response Sent Back
+```
+
+---
+
+# Namespace
+
+```csharp id="1t8g2n"
+using Microsoft.AspNetCore.Http;
+```
+
+---
+
+# Common Properties of HttpContext
+
+| Property   | Description            |
+| ---------- | ---------------------- |
+| Request    | Incoming request data  |
+| Response   | Outgoing response      |
+| User       | Logged-in user info    |
+| Session    | Session storage        |
+| Items      | Per-request data       |
+| Connection | Client connection info |
+
+---
+
+# Example in Controller
+
+```csharp id="jlwm3m"
+[ApiController]
+[Route("api/[controller]")]
+public class EmployeeController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get()
+    {
+        var method = HttpContext.Request.Method;
+
+        var path = HttpContext.Request.Path;
+
+        return Ok(new
+        {
+            Method = method,
+            Path = path
+        });
+    }
+}
+```
+
+---
+
+# Output
+
+```json id="jlwm2a"
+{
+  "method": "GET",
+  "path": "/api/employee"
+}
+```
+
+---
+
+# Access Headers
+
+```csharp id="jlwm8p"
+var userAgent = HttpContext.Request.Headers["User-Agent"];
+```
+
+---
+
+# Access Query String
+
+URL:
+
+```txt id="jlwm6j"
+api/employee?id=10
+```
+
+Code:
+
+```csharp id="jlwm1k"
+var id = HttpContext.Request.Query["id"];
+```
+
+---
+
+# Access Logged-In User
+
+```csharp id="jlwm4j"
+var userName = HttpContext.User.Identity.Name;
+```
+
+---
+
+# Access Claims
+
+```csharp id="jlwm0k"
+var email = HttpContext.User.Claims
+    .FirstOrDefault(x => x.Type == "email")?.Value;
+```
+
+---
+
+# Set Response Status Code
+
+```csharp id="jlwm7j"
+HttpContext.Response.StatusCode = 404;
+```
+
+---
+
+# Store Temporary Data Using Items
+
+```csharp id="9jlwm"
+HttpContext.Items["RequestId"] = Guid.NewGuid();
+```
+
+Retrieve:
+
+```csharp id="4qjlwm"
+var requestId = HttpContext.Items["RequestId"];
+```
+
+Used between middleware and controller.
+
+---
+
+# Using IHttpContextAccessor in Service Layer
+
+Normally `HttpContext` available in:
+
+* Controller
+* Middleware
+
+For services:
+Use:
+
+```txt id="jlwm5b"
+IHttpContextAccessor
+```
+
+---
+
+# Register in Program.cs
+
+```csharp id="3jlwm"
+builder.Services.AddHttpContextAccessor();
+```
+
+---
+
+# Service Example
+
+```csharp id="jlwm9b"
+public class UserService
+{
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public UserService(IHttpContextAccessor httpContextAccessor)
+    {
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    public string GetUserName()
+    {
+        return _httpContextAccessor
+            .HttpContext?
+            .User?
+            .Identity?
+            .Name;
+    }
+}
+```
+
+---
+
+# Real-Time Usage
+
+Used for:
+
+* Authentication
+* Authorization
+* JWT claims access
+* Request tracking
+* Logging
+* Multi-tenant apps
+* Middleware communication
+
+Example:
+
+```txt id="jlwm8b"
+Get logged-in user ID from JWT token
+```
+
+---
+
+# Middleware Example
+
+```csharp id="jlwm2l"
+public class LoggingMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public LoggingMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        Console.WriteLine(context.Request.Path);
+
+        await _next(context);
+    }
+}
+```
+
+---
+
+# Important Interview Points
+
+## Is HttpContext Thread Safe?
+
+❌ No
+
+Do not access it across multiple threads.
+
+---
+
+## Lifetime
+
+`HttpContext` exists only for current request.
+
+---
+
+## Difference Between Request and Response
+
+| Object   | Purpose              |
+| -------- | -------------------- |
+| Request  | Incoming client data |
+| Response | Data sent to client  |
+
+---
+
+# 50 **What is `RequestDelegate` in ASP.NET Core? Explain with middleware example.**
+
+---
+
+# Answer
+
+`RequestDelegate` is a delegate in ASP.NET Core that represents a method capable of processing an HTTP request.
+
+It is the core building block of the ASP.NET Core middleware pipeline.
+
+---
+
+# Definition
+
+```csharp id="q8z3mx"
+public delegate Task RequestDelegate(HttpContext context);
+```
+
+Meaning:
+
+* Takes `HttpContext`
+* Processes request
+* Returns `Task`
+
+---
+
+# Request Pipeline Flow
+
+```txt id="m7q1yb"
+Client Request
+      ↓
+Middleware 1
+      ↓
+Middleware 2
+      ↓
+Middleware 3
+      ↓
+Controller
+      ↓
+Response
+```
+
+Each middleware passes request to next middleware using:
+
+```txt id="z4p2tc"
+RequestDelegate
+```
+
+---
+
+# Why RequestDelegate is Used?
+
+It helps:
+
+* Move request to next middleware
+* Build request pipeline
+* Handle request processing asynchronously
+
+---
+
+# Custom Middleware Example
+
+```csharp id="jlwm2k"
+public class LoggingMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public LoggingMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        Console.WriteLine("Request Started");
+
+        await _next(context);
+
+        Console.WriteLine("Request Completed");
+    }
+}
+```
+
+---
+
+# How It Works
+
+```txt id="jlwm5c"
+_next(context)
+```
+
+means:
+
+```txt id="6jlwm"
+Pass request to next middleware
+```
+
+---
+
+# Register Middleware
+
+```csharp id="0jlwm"
+app.UseMiddleware<LoggingMiddleware>();
+```
+
+---
+
+# Request Flow Example
+
+```txt id="jlwm8x"
+Request Started
+↓
+Controller Executes
+↓
+Request Completed
+```
+
+---
+
+# Middleware Without RequestDelegate
+
+If `_next(context)` is not called:
+
+```csharp id="7jlwm"
+public async Task InvokeAsync(HttpContext context)
+{
+    await context.Response.WriteAsync("Pipeline Ended");
+}
+```
+
+Then:
+
+* Request stops there
+* Next middleware/controller will not execute
+
+This is called:
+
+```txt id="jlwm9r"
+Short-Circuiting Middleware
+```
+
+---
+
+# Built-in Middleware Uses RequestDelegate
+
+Examples:
+
+* Authentication Middleware
+* Authorization Middleware
+* Exception Middleware
+* Routing Middleware
+* CORS Middleware
+
+All internally use:
+
+```txt id="5jlwm"
+RequestDelegate
+```
+
+---
+
+# Real-Time Usage
+
+Used in:
+
+* Logging middleware
+* Authentication
+* JWT validation
+* Exception handling
+* Request tracking
+* API rate limiting
+
+Example:
+
+```txt id="3jlwm"
+JWT middleware validates token
+then passes request using RequestDelegate
+```
+
+---
+
+# Internal Middleware Structure
+
+```csharp id="2jlwm"
+public class CustomMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public CustomMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        // Before next middleware
+
+        await _next(context);
+
+        // After next middleware
+    }
+}
+```
+
+---
+
+# Difference Between Middleware and RequestDelegate
+
+| Middleware                | RequestDelegate             |
+| ------------------------- | --------------------------- |
+| Component in pipeline     | Delegate to next middleware |
+| Contains business logic   | Passes request आगे          |
+| Executes request handling | Controls pipeline flow      |
+
+---
+
+# Important Interview Points
+
+## Is RequestDelegate synchronous?
+
+❌ No
+
+It is asynchronous:
+
+```csharp id="1jlwm"
+Task RequestDelegate(HttpContext context)
+```
+
+---
+
+## What happens if `_next()` not called?
+
+Pipeline stops.
+
+---
+
+## Can middleware modify response after `_next()`?
+
+✅ Yes
+
+Example:
+
+```csharp id="9zjlwm"
+await _next(context);
+
+context.Response.Headers.Add("CustomHeader", "Demo");
+```
+
+---
+
+
 
 
 
