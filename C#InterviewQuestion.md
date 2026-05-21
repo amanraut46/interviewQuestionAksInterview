@@ -1,5 +1,5 @@
 
-### **1. Difference between value and reference types. Is value type always stored on stack?**
+# **1. Difference between value and reference types. Is value type always stored on stack?**
 
 * **Value types**: store the actual data (int, struct, bool, double).
 * **Reference types**: store a reference (pointer) to data (class, string, object).
@@ -9,7 +9,7 @@
 
 ---
 
-### **2. Output of given code**
+# **2. Output of given code**
 
 ```csharp
 struct Num { public int i; }
@@ -30,7 +30,7 @@ Reason: `struct` is a value type → passed **by value** (copy). Update modifies
 
 ---
 
-### **3. Difference between classes and structures. Can structs inherit? When to use?**
+# **3. Difference between classes and structures. Can structs inherit? When to use?**
 
 * **Class**:
 
@@ -44,14 +44,14 @@ Reason: `struct` is a value type → passed **by value** (copy). Update modifies
 
 ---
 
-### **4. Purpose of namespaces. Good practice?**
+# **4. Purpose of namespaces. Good practice?**
 
 * **Purpose**: Organize code, avoid name conflicts.
 * **Good practice**: Split logically (not everything in one namespace).
 
 ---
 
-### **5. Is this code correct?**
+# **5. Is this code correct?**
 
 ```csharp
 struct Num {
@@ -67,7 +67,7 @@ Reason: `const` is compile-time constant, can’t be assigned in constructor.
 
 ---
 
-### **6. Will this compile?**
+# **6. Will this compile?**
 
 ```csharp
 double d = 1.11;
@@ -79,7 +79,7 @@ int i = d;
 
 ---
 
-### **7. Output of this code**
+# **7. Output of this code**
 
 ```csharp
 int i = 5;
@@ -101,7 +101,7 @@ Steps:
 
 ---
 
-### **8. Why lock() only accepts reference types?**
+# **8. Why lock() only accepts reference types?**
 
 Because `lock` needs a **shared reference** to synchronize across threads.
 
@@ -109,7 +109,7 @@ Because `lock` needs a **shared reference** to synchronize across threads.
 
 ---
 
-### **9. How are method arguments passed? Can this change?**
+# **9. How are method arguments passed? Can this change?**
 
 * By default:
 
@@ -123,21 +123,21 @@ Because `lock` needs a **shared reference** to synchronize across threads.
 
 ---
 
-### **10. Int.Parse vs Int.TryParse**
+# **10. Int.Parse vs Int.TryParse**
 
 * `Int.Parse("123")` → returns int, throws exception on failure.
 * `Int.TryParse("123", out int n)` → returns `bool` (true/false), safer.
 
 ---
 
-### **11. Implicit vs Explicit Conversions**
+# **11. Implicit vs Explicit Conversions**
 
 * **Implicit**: No data loss (safe). Example: `int → long`.
 * **Explicit**: Possible data loss, requires cast. Example: `double → int`.
 
 ---
 
-### **12. Cast reference types without exception**
+# **12. Cast reference types without exception**
 
 Use `as` operator → returns `null` if cast fails:
 
@@ -148,19 +148,19 @@ if(obj != null) { ... }
 
 ---
 
-### **13. Why abstract class cannot be instantiated?**
+# **13. Why abstract class cannot be instantiated?**
 
 Because it may have **abstract (incomplete) methods** without implementation.
 
 ---
 
-### **14. Can you invoke a method from abstract class?**
+# **14. Can you invoke a method from abstract class?**
 
 Yes ✅ — if it has **implemented (non-abstract)** methods.
 
 ---
 
-### **15. Interface can only contain method declarations?**
+# **15. Interface can only contain method declarations?**
 
 ❌ Wrong.
 
@@ -172,32 +172,32 @@ Yes ✅ — if it has **implemented (non-abstract)** methods.
 
 ---
 
-### **16. Access modifiers inside interface?**
+# **16. Access modifiers inside interface?**
 
 No ❌ — all members are **public** by default.
 
 ---
 
-### **17. Inherit from two interfaces with same method name?**
+# **17. Inherit from two interfaces with same method name?**
 
 Yes ✅ — implement both in one method, or explicitly implement per interface.
 
 ---
 
-### **18. Two methods with same name & args, but different return type?**
+# **18. Two methods with same name & args, but different return type?**
 
 ❌ Not allowed in C#. Return type alone is not enough to differentiate.
 
 ---
 
-### **19. Overriding vs Overloading**
+# **19. Overriding vs Overloading**
 
 * **Overriding**: Redefining base class virtual method. (Runtime polymorphism).
 * **Overloading**: Same method name, different parameters. (Compile-time polymorphism).
 
 ---
 
-### **20. protected internal**
+# **20. protected internal**
 
 * Accessible within:
 
@@ -206,58 +206,58 @@ Yes ✅ — implement both in one method, or explicitly implement per interface.
 
 ---
 
-### **21. Shape has only parameterized constructor. Can we do `new Shape()`?**
+# **21. Shape has only parameterized constructor. Can we do `new Shape()`?**
 
 No ❌ — must define a **parameterless constructor** explicitly.
 
 ---
 
-### **22. Override a non-virtual method?**
+# **22. Override a non-virtual method?**
 
 No ❌ — only methods marked `virtual`, `abstract`, or `override` can be overridden.
 
 ---
 
-### **23. new vs override**
+# **23. new vs override**
 
 * **override**: Changes base class virtual method.
 * **new**: Hides base class method (not polymorphic).
 
 ---
 
-### **24. Explicitly call static constructor?**
+# **24. Explicitly call static constructor?**
 
 No ❌ — CLR calls it once before first usage.
 
 ---
 
-### **25. Override static constructor?**
+# **25. Override static constructor?**
 
 No ❌ — static constructors cannot be inherited or overridden.
 
 ---
 
-### **26. Use `this` inside static method?**
+# **26. Use `this` inside static method?**
 
 No ❌ — `this` refers to instance, not available in static context.
 
 ---
 
-### **27. Static class vs Singleton**
+# **27. Static class vs Singleton**
 
 * **Static class**: No instance, only static members.
 * **Singleton**: Exactly one instance, controlled access. Can implement interfaces.
 
 ---
 
-### **28. Immutable**
+# **28. Immutable**
 
 Means object cannot change after creation.
 Examples: `string`, `System.DateTime`.
 
 ---
 
-### **29. Create delegates**
+# **29. Create delegates**
 
 ```csharp
 public delegate void MyDelegate(string msg);
@@ -267,27 +267,27 @@ d("Hello");
 
 ---
 
-### **30. Delegates: Value or Reference type?**
+# **30. Delegates: Value or Reference type?**
 
 ✅ **Reference type**.
 
 ---
 
-### **31. Events vs Multicast Delegates**
+# **31. Events vs Multicast Delegates**
 
 * **Delegate**: Points to one or many methods.
 * **Event**: A safer wrapper around delegates (only `+=`/`-=` allowed).
 
 ---
 
-### **32. Action vs Func**
+# **32. Action vs Func**
 
 * **Action<T>** → returns void.
 * **Func\<T,TResult>** → returns value.
 
 ---
 
-### **33. Lambda expressions**
+# **33. Lambda expressions**
 
 Anonymous functions:
 
@@ -299,26 +299,26 @@ Used in LINQ, delegates, async code.
 
 ---
 
-### **34. Access outside variables in lambda?**
+# **34. Access outside variables in lambda?**
 
 Yes ✅ — lambdas can capture **closures** (outer scope variables).
 
 ---
 
-### **35. LINQ**
+# **35. LINQ**
 
 Language Integrated Query → query collections/DB with SQL-like syntax.
 
 ---
 
-### **36. What to do in catch block?**
+# **36. What to do in catch block?**
 
 Log error, handle, rethrow if necessary.
 ❌ Never silently swallow.
 
 ---
 
-### **37. Does this make sense?**
+# **37. Does this make sense?**
 
 ```csharp
 try { DoSomeWork(); }
@@ -330,19 +330,19 @@ catch(StackOverflowException ex){}
 
 ---
 
-### **38. Reflection**
+# **38. Reflection**
 
 Inspect metadata, types, methods at runtime. Used in ORMs, serialization, testing frameworks.
 
 ---
 
-### **39. Generics**
+# **39. Generics**
 
 Type-safe data structures, avoid boxing. Example: `List<T>`.
 
 ---
 
-### **40. Generic Constraints**
+# **40. Generic Constraints**
 
 * `where T : class` (reference)
 * `where T : struct` (value)
@@ -352,13 +352,13 @@ Type-safe data structures, avoid boxing. Example: `List<T>`.
 
 ---
 
-### **41. Force Garbage Collection?**
+# **41. Force Garbage Collection?**
 
 Yes, with `GC.Collect()`, but ❌ **not recommended** (let CLR manage).
 
 ---
 
-### **42. GC Generations**
+# **42. GC Generations**
 
 * Gen 0 → short-lived objects.
 * Gen 1 → objects survived Gen 0.
@@ -366,13 +366,13 @@ Yes, with `GC.Collect()`, but ❌ **not recommended** (let CLR manage).
 
 ---
 
-### **43. IDisposable.Dispose**
+# **43. IDisposable.Dispose**
 
 Dispose unmanaged resources: file handles, DB connections, sockets.
 
 ---
 
-### **44. Extend .NET class with your method?**
+# **44. Extend .NET class with your method?**
 
 Yes ✅ — **Extension Methods**.
 
@@ -381,11 +381,11 @@ public static class Extensions {
    public static bool IsEven(this int n) => n % 2 == 0;
 }
 ```
-### **45. What is the difference between value types and reference types in C#?**
+# **45. What is the difference between value types and reference types in C#?**
 
 ---
 
-### ✅ Answer  
+# ✅ Answer  
 
 In C#, the distinction lies in **how data is stored and accessed**:
 
@@ -434,11 +434,11 @@ Here, both `arr1` and `arr2` point to the same array in memory, so changes affec
 - **Reference types** → shared references, flexible, managed by garbage collector.  
 
 ---
-### **46 What is the difference between managed code and unmanaged code in .NET/C#?**
+# **46 What is the difference between managed code and unmanaged code in .NET/C#?**
 
 ---
 
-### ✅ Answer  
+## ✅ Answer  
 
 - **Managed Code**  
   - Code that runs under the control of the **Common Language Runtime (CLR)** in .NET.  
@@ -454,7 +454,7 @@ Here, both `arr1` and `arr2` point to the same array in memory, so changes affec
 
 ---
 
-### 📌 Code Illustration  
+## 📌 Code Illustration  
 
 **Managed Code Example (C#):**
 ```csharp
@@ -489,11 +489,11 @@ int main()
 
 ---
 
-### **47 What is the difference between method hiding and method overloading in C#?**
+# **47 What is the difference between method hiding and method overloading in C#?**
 
 ---
 
-### ✅ Answer  
+## ✅ Answer  
 
 - **Method Hiding**  
   - Occurs when a derived class defines a method with the same name as a method in the base class.  
@@ -561,11 +561,11 @@ Here, `Add` is overloaded with different parameter signatures.
 - **Method Hiding** → Same method name in base and derived class, hides base implementation, decided at runtime based on reference type.  
 - **Method Overloading** → Same method name in the same class, different parameter signatures, resolved at compile time.  
 
-### 47 What is Garbage Collection?
+# 47 What is Garbage Collection?
 - Garbage Collection (GC) is the process by which the .NET runtime automatically frees memory occupied by objects that are no longer in use.
 - It prevents memory leaks by reclaiming unused memory and making it available for new allocations.
 
-### 48 Difference Between `Dispose()` and `Finalize()`
+# 48 Difference Between `Dispose()` and `Finalize()`
 - **Dispose():**
   - Part of `IDisposable` interface.
   - Called explicitly by developer (`obj.Dispose()`).
@@ -574,6 +574,312 @@ Here, `Add` is overloaded with different parameter signatures.
   - Called by GC before object destruction.
   - Used as a safety net to release unmanaged resources if `Dispose()` wasn’t called.
 - Best practice: Implement `Dispose()` and suppress `Finalize()` using `GC.SuppressFinalize()`.
+
+
+# 49 **What is the difference between `static`, `readonly`, and `const` in C#? Explain with examples and real-time usage.**
+
+---
+
+# Answer
+
+`static`, `readonly`, and `const` are used for different purposes in C#.
+
+| Keyword    | Purpose                        |
+| ---------- | ------------------------------ |
+| `static`   | Shared member for all objects  |
+| `readonly` | Value assigned once at runtime |
+| `const`    | Compile-time constant          |
+
+---
+
+# 1. static
+
+`static` means:
+
+```txt id="y7m2qp"
+Member belongs to class, not object
+```
+
+Only one copy exists in memory.
+
+---
+
+# Example
+
+```csharp id="m3jlwm"
+public class Employee
+{
+    public static string CompanyName = "TCS";
+}
+```
+
+Usage:
+
+```csharp id="5jlwm"
+Console.WriteLine(Employee.CompanyName);
+```
+
+No object creation needed.
+
+---
+
+# Memory Behavior
+
+```txt id="9jlwm"
+Single shared memory for all objects
+```
+
+---
+
+# Real-Time Usage
+
+Used for:
+
+* Common configuration
+* Utility methods
+* Logging helpers
+* Constants shared globally
+
+Example:
+
+```txt id="0jlwm"
+Math.PI
+Console.WriteLine()
+```
+
+---
+
+# 2. readonly
+
+`readonly` means:
+
+```txt id="3jlwm"
+Value can be assigned only once
+```
+
+Assignment allowed:
+
+* At declaration
+* Inside constructor
+
+---
+
+# Example
+
+```csharp id="7jlwm"
+public class Employee
+{
+    public readonly int EmployeeId;
+
+    public Employee(int id)
+    {
+        EmployeeId = id;
+    }
+}
+```
+
+---
+
+# Invalid
+
+```csharp id="1jlwm"
+EmployeeId = 200;
+```
+
+outside constructor → ❌ Error
+
+---
+
+# Real-Time Usage
+
+Used when:
+
+* Value comes at runtime
+* Should not change later
+
+Example:
+
+```txt id="4jlwm"
+Database connection settings
+UserId
+CreatedDate
+```
+
+---
+
+# 3. const
+
+`const` means:
+
+```txt id="6jlwm"
+Compile-time constant
+```
+
+Value:
+
+* Must be assigned immediately
+* Cannot change ever
+
+---
+
+# Example
+
+```csharp id="8jlwm"
+public class AppSettings
+{
+    public const double PI = 3.14;
+}
+```
+
+---
+
+# Important Rule
+
+`const` is implicitly:
+
+```txt id="2jlwm"
+static
+```
+
+Access:
+
+```csharp id="9xjlwm"
+Console.WriteLine(AppSettings.PI);
+```
+
+---
+
+# Invalid Example
+
+```csharp id="4xjlwm"
+public const DateTime CreatedDate = DateTime.Now;
+```
+
+❌ Error because:
+
+```txt id="1xjlwm"
+DateTime.Now is runtime value
+```
+
+---
+
+# Difference Table
+
+| Feature               | static             | readonly         | const        |
+| --------------------- | ------------------ | ---------------- | ------------ |
+| Belongs To            | Class              | Object           | Class        |
+| Memory                | Single shared copy | Per object       | Compile-time |
+| Can Change?           | Yes                | Only constructor | Never        |
+| Runtime Assignment    | Yes                | Yes              | No           |
+| Compile-Time Constant | No                 | No               | Yes          |
+| Implicitly Static     | No                 | No               | Yes          |
+
+---
+
+# Combined Example
+
+```csharp id="7xjlwm"
+public class Employee
+{
+    // Shared for all objects
+    public static string Company = "Infosys";
+
+    // Runtime constant
+    public readonly int EmployeeId;
+
+    // Compile-time constant
+    public const double Tax = 18.0;
+
+    public Employee(int id)
+    {
+        EmployeeId = id;
+    }
+}
+```
+
+---
+
+# Usage
+
+```csharp id="0yjlwm"
+Employee emp1 = new Employee(101);
+
+Console.WriteLine(Employee.Company);
+
+Console.WriteLine(emp1.EmployeeId);
+
+Console.WriteLine(Employee.Tax);
+```
+
+---
+
+# Output
+
+```txt id="2yjlwm"
+Infosys
+101
+18
+```
+
+---
+
+# Real-Time Scenario
+
+## static
+
+```txt id="4yjlwm"
+Application-wide shared cache
+```
+
+---
+
+## readonly
+
+```txt id="8yjlwm"
+EmployeeId assigned from database
+```
+
+---
+
+## const
+
+```txt id="6yjlwm"
+GST percentage
+PI value
+```
+
+---
+
+# Important Interview Points
+
+## Can static variable change?
+
+✅ Yes
+
+```csharp id="1yjlwm"
+Employee.Company = "Wipro";
+```
+
+---
+
+## Can readonly variable change?
+
+✅ Only inside constructor
+
+---
+
+## Can const variable change?
+
+❌ Never
+
+---
+
+## Why const is faster?
+
+Because compiler replaces value directly during compilation.
+
+---
+
 
 
 
