@@ -1099,8 +1099,428 @@ Minified JS
 Compressed files
 Better performance
 ```
+# 9 **How do Authentication and Authorization work in React JS?**
 
 ---
 
+# What is Authentication?
 
+Authentication means:
+
+## Verifying who the user is
+
+Example:
+
+* Login with email/password
+* JWT token validation
+* OAuth login
+
+After successful login:
+
+* User gets authenticated
+
+---
+
+# What is Authorization?
+
+Authorization means:
+
+## Checking what the authenticated user is allowed to access
+
+Example:
+
+* Admin can access dashboard
+* User cannot access admin panel
+
+---
+
+# Difference Between Authentication and Authorization
+
+| Authentication    | Authorization                |
+| ----------------- | ---------------------------- |
+| Who are you?      | What can you access?         |
+| Login process     | Permission checking          |
+| Verifies identity | Verifies roles/access        |
+| Happens first     | Happens after authentication |
+
+---
+
+# React JS Role
+
+React mainly handles:
+
+* UI protection
+* Route protection
+* Token storage
+* User session management
+
+Actual authentication usually happens in:
+
+* Backend API
+* Identity provider
+
+Examples:
+
+* JWT
+* Firebase
+* OAuth
+* Azure AD
+* Auth0
+
+---
+
+# Common Authentication Flow in React
+
+```txt id="jlwm80"
+User Login →
+API Validates User →
+JWT Token Returned →
+React Stores Token →
+Token Sent in API Requests →
+Backend Validates Token
+```
+
+---
+
+# JWT Authentication Flow
+
+## Step 1: User Login
+
+```csharp id="9jlwm9"
+POST /api/login
+```
+
+User sends:
+
+* Email
+* Password
+
+---
+
+## Step 2: Backend Returns JWT Token
+
+Example:
+
+```txt id="jlwm2v"
+eyJhbGciOiJIUzI1Ni...
+```
+
+---
+
+## Step 3: React Stores Token
+
+Usually in:
+
+* localStorage
+* sessionStorage
+* HttpOnly cookies
+
+---
+
+# Store Token Example
+
+```javascript id="2jlwm4"
+localStorage.setItem("token", token);
+```
+
+---
+
+# Step 4: Send Token in API Calls
+
+```javascript id="3jlwm8"
+axios.get("/api/users", {
+  headers: {
+    Authorization: `Bearer ${token}`
+  }
+});
+```
+
+---
+
+# Step 5: Backend Validates Token
+
+Backend checks:
+
+* Signature
+* Expiry
+* Claims
+* Roles
+
+---
+
+# Authentication in React Example
+
+## Login Component
+
+```javascript id="9jlwm3"
+const login = async () => {
+  const response = await axios.post("/api/login", {
+    email,
+    password
+  });
+
+  localStorage.setItem("token", response.data.token);
+};
+```
+
+---
+
+# Protected Routes in React
+
+Use route guards.
+
+---
+
+# React Router Example
+
+```javascript id="9jlwm5"
+const PrivateRoute = ({ children }) => {
+  const token = localStorage.getItem("token");
+
+  return token ? children : <Navigate to="/login" />;
+};
+```
+
+Usage:
+
+```javascript id="6jlwmq"
+<Route
+  path="/dashboard"
+  element={
+    <PrivateRoute>
+      <Dashboard />
+    </PrivateRoute>
+  }
+/>
+```
+
+---
+
+# Authorization in React
+
+Authorization checks:
+
+* Roles
+* Permissions
+* Claims
+
+---
+
+# Role-Based Authorization Example
+
+```javascript id="4jlwm6"
+const user = {
+  role: "Admin"
+};
+```
+
+---
+
+# Admin Route Protection
+
+```javascript id="8jlwmz"
+const AdminRoute = ({ children }) => {
+  const role = localStorage.getItem("role");
+
+  return role === "Admin"
+    ? children
+    : <Navigate to="/unauthorized" />;
+};
+```
+
+---
+
+# Common Authorization Types
+
+| Type         | Example           |
+| ------------ | ----------------- |
+| Role-Based   | Admin/User        |
+| Claim-Based  | Department access |
+| Policy-Based | Business rules    |
+
+---
+
+# React Context for Authentication
+
+Commonly used for:
+
+* Global auth state
+
+---
+
+# AuthContext Example
+
+```javascript id="2jlwmx"
+const AuthContext = createContext();
+```
+
+---
+
+# Provider Example
+
+```javascript id="7jlwm7"
+<AuthContext.Provider value={{ user }}>
+  <App />
+</AuthContext.Provider>
+```
+
+---
+
+# Why Use Context?
+
+Avoid prop drilling.
+
+Allows:
+
+* Access auth state anywhere
+
+---
+
+# Using useContext
+
+```javascript id="5jlwmm"
+const { user } = useContext(AuthContext);
+```
+
+---
+
+# Token Storage Options
+
+| Storage         | Pros                | Cons                 |
+| --------------- | ------------------- | -------------------- |
+| localStorage    | Easy                | Vulnerable to XSS    |
+| sessionStorage  | Clears on tab close | Still XSS risk       |
+| HttpOnly Cookie | More secure         | Backend setup needed |
+
+---
+
+# Best Practice
+
+For production:
+
+## Prefer HttpOnly cookies
+
+Because:
+
+* JS cannot access cookies
+* Better security
+
+---
+
+# Refresh Token Flow
+
+Used when:
+
+* Access token expires
+
+Flow:
+
+```txt id="0jlwmq"
+Access Token Expired →
+Send Refresh Token →
+Get New Access Token
+```
+
+---
+
+# Common Libraries in React Authentication
+
+| Library          | Purpose                 |
+| ---------------- | ----------------------- |
+| react-router-dom | Route protection        |
+| axios            | API requests            |
+| jwt-decode       | Decode JWT              |
+| Firebase Auth    | Authentication          |
+| Auth0            | OAuth/Auth provider     |
+| MSAL             | Azure AD authentication |
+
+---
+
+# Azure AD Authentication Example
+
+Since you work with Azure, common approach is:
+
+## MSAL React
+
+Using:
+
+* Azure Active Directory
+* OAuth 2.0
+* OpenID Connect
+
+---
+
+# MSAL Example
+
+```javascript id="9jlwm1"
+const msalInstance = new PublicClientApplication(msalConfig);
+```
+
+---
+
+# Authentication vs Session-Based Authentication
+
+| JWT Authentication | Session Authentication |
+| ------------------ | ---------------------- |
+| Stateless          | Stateful               |
+| Token-based        | Session-based          |
+| Better for APIs    | Traditional MVC apps   |
+| Scalable           | Server memory needed   |
+
+---
+
+# Real-Time Scenario
+
+## E-Commerce Website
+
+### Authentication
+
+* User logs in
+
+### Authorization
+
+* Admin can manage products
+* Customer can place orders only
+
+---
+
+# Common Security Best Practices
+
+| Best Practice                | Reason               |
+| ---------------------------- | -------------------- |
+| Use HTTPS                    | Protect token        |
+| Use token expiry             | Prevent misuse       |
+| Use refresh tokens           | Better UX            |
+| Avoid storing sensitive data | Security             |
+| Validate token on backend    | Never trust frontend |
+
+---
+
+# Important Interview Point
+
+## React handles:
+
+* UI-level protection
+* Token management
+
+## Backend handles:
+
+* Real authentication
+* Token validation
+* Authorization rules
+
+---
+
+# Common Interview Follow-Up Questions
+
+1. Difference between authentication and authorization?
+2. What is JWT token?
+3. How do protected routes work in React?
+4. Where should JWT token be stored?
+5. Why are HttpOnly cookies more secure?
+6. What is refresh token?
+7. How does OAuth work?
+8. What is MSAL in React?
+9. How do you implement role-based authorization?
+10. Is frontend authorization enough for security?
 

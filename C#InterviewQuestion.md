@@ -880,6 +880,1545 @@ Because compiler replaces value directly during compilation.
 
 ---
 
+# 50 **What is the difference between `IEnumerable`, `IQueryable`, and `ICollection` in C#?**
+
+---
+
+# Difference Between IEnumerable, IQueryable, and ICollection
+
+| Feature                  | IEnumerable                  | IQueryable                            | ICollection                                 |
+| ------------------------ | ---------------------------- | ------------------------------------- | ------------------------------------------- |
+| Namespace                | `System.Collections`         | `System.Linq`                         | `System.Collections.Generic`                |
+| Purpose                  | Iterate collection in memory | Query data source efficiently         | Represents collection with add/remove/count |
+| Execution                | In-memory execution          | Deferred execution on database/server | In-memory collection handling               |
+| LINQ Support             | LINQ to Objects              | LINQ to SQL/Entities                  | Basic collection operations                 |
+| Query Execution Location | Client side                  | Server side (DB)                      | Client side                                 |
+| Best Use Case            | Small in-memory collections  | Database querying                     | Modifiable collections                      |
+| Supports Add/Remove      | ❌ No                         | ❌ No                                  | ✅ Yes                                       |
+| Performance with DB      | Poor for large data          | Better optimized                      | Not used for querying                       |
+
+---
+
+# 1. IEnumerable
+
+`IEnumerable` is used to iterate collections one item at a time.
+
+* Works with in-memory data
+* Executes query on client side
+* Good for looping collections
+
+```csharp
+IEnumerable<Employee> employees = db.Employees.ToList();
+
+var result = employees.Where(x => x.Age > 25);
+```
+
+### What happens?
+
+* Entire data loads into memory first
+* Filtering happens after data retrieval
+
+### SQL Generated
+
+```sql
+SELECT * FROM Employees
+```
+
+Then filtering happens in application memory.
+
+---
+
+# 2. IQueryable
+
+`IQueryable` is used for querying remote data sources like databases.
+
+* Executes query on database server
+* Improves performance
+* Supports deferred execution
+
+```csharp
+IQueryable<Employee> employees = db.Employees;
+
+var result = employees.Where(x => x.Age > 25);
+```
+
+### What happens?
+
+* Query translated into SQL
+* Only filtered data fetched
+
+### SQL Generated
+
+```sql
+SELECT * FROM Employees WHERE Age > 25
+```
+
+---
+
+# 3. ICollection
+
+`ICollection` is mainly used for collection manipulation.
+
+* Supports `Add()`, `Remove()`, `Count`
+* Used when collection modification is required
+
+```csharp
+ICollection<string> names = new List<string>();
+
+names.Add("Aman");
+names.Add("Rahul");
+
+Console.WriteLine(names.Count);
+```
+
+---
+
+# Real-Time Example
+
+## Scenario: Employee Management System
+
+### Use IEnumerable
+
+When data is already loaded into memory.
+
+```csharp
+var employees = db.Employees.ToList();
+
+IEnumerable<Employee> result =
+    employees.Where(x => x.Department == "IT");
+```
+
+---
+
+### Use IQueryable
+
+When fetching filtered data from database.
+
+```csharp
+IQueryable<Employee> result =
+    db.Employees.Where(x => x.Department == "IT");
+```
+
+---
+
+### Use ICollection
+
+When managing related entities.
+
+```csharp
+public class Department
+{
+    public ICollection<Employee> Employees { get; set; }
+}
+```
+
+Used in Entity Framework navigation properties.
+
+---
+
+# Deferred Execution
+
+`IQueryable` and `IEnumerable` both support deferred execution.
+
+Query executes only when:
+
+* `ToList()`
+* `FirstOrDefault()`
+* `Count()`
+* `foreach`
+
+is called.
+
+---
+
+# Key Interview Point
+
+## Main Difference
+
+* `IEnumerable` → Filters data in memory
+* `IQueryable` → Filters data in database
+* `ICollection` → Used to manage/modifying collections
+
+---
+
+# Which One Should You Use?
+
+| Situation              | Recommended |
+| ---------------------- | ----------- |
+| Database filtering     | IQueryable  |
+| Looping in-memory data | IEnumerable |
+| Add/Remove items       | ICollection |
+
+---
+
+# 51 **Explain `async/await` in C# and how `SynchronizationContext` works.**
+
+---
+
+# What is async/await in C#?
+
+`async` and `await` are used for asynchronous programming in C#.
+
+They help execute long-running operations without blocking the main thread.
+
+Examples:
+
+* API calls
+* Database operations
+* File handling
+* Network requests
+
+---
+
+# Why Use async/await?
+
+Without async:
+
+* Main thread gets blocked
+* UI freezes
+* Poor responsiveness
+
+With async:
+
+* Thread becomes free while waiting
+* Better scalability and responsiveness
+
+---
+
+# Basic Example
+
+```csharp id="j4f7vv"
+public async Task GetDataAsync()
+{
+    Console.WriteLine("Start");
+
+    await Task.Delay(3000);
+
+    Console.WriteLine("End");
+}
+```
+
+---
+
+# How It Works
+
+## Step-by-Step
+
+```csharp id="k4izk9"
+await Task.Delay(3000);
+```
+
+### Flow:
+
+1. Method starts execution
+2. `Task.Delay()` starts asynchronous operation
+3. Current thread is released
+4. Method pauses at `await`
+5. After completion, execution resumes
+
+---
+
+# async Keyword
+
+Marks method as asynchronous.
+
+```csharp id="e7k7b6"
+public async Task SaveDataAsync()
+{
+}
+```
+
+---
+
+# await Keyword
+
+Waits for async task completion without blocking thread.
+
+```csharp id="r6m4o8"
+await service.GetDataAsync();
+```
+
+---
+
+# Return Types in Async Methods
+
+| Return Type | Usage               |
+| ----------- | ------------------- |
+| `Task`      | No return value     |
+| `Task<T>`   | Returns value       |
+| `void`      | Event handlers only |
+
+---
+
+# Example with Return Value
+
+```csharp id="84ryhb"
+public async Task<int> GetNumberAsync()
+{
+    await Task.Delay(1000);
+
+    return 10;
+}
+```
+
+---
+
+# Real-Time Example
+
+## Calling API
+
+```csharp id="f3iz0y"
+public async Task<string> GetUsersAsync()
+{
+    HttpClient client = new HttpClient();
+
+    return await client.GetStringAsync("https://api.com/users");
+}
+```
+
+---
+
+# What Happens Internally?
+
+Compiler converts async method into:
+
+* State machine
+* Continuation callbacks
+
+Simplified idea:
+
+```csharp id="v9kqvq"
+Task.Delay(3000).ContinueWith(x =>
+{
+    Console.WriteLine("Completed");
+});
+```
+
+---
+
+# What is SynchronizationContext?
+
+`SynchronizationContext` decides:
+
+## "On which thread should the continuation run after await?"
+
+Very important in:
+
+* UI applications
+* ASP.NET
+* WPF
+* WinForms
+
+---
+
+# Example
+
+```csharp id="x3zjlwm"
+public async Task LoadData()
+{
+    Console.WriteLine(Thread.CurrentThread.ManagedThreadId);
+
+    await Task.Delay(1000);
+
+    Console.WriteLine(Thread.CurrentThread.ManagedThreadId);
+}
+```
+
+---
+
+# In UI Applications
+
+After `await`,
+execution resumes on original UI thread.
+
+Because:
+
+* UI controls can only be updated from UI thread
+* `SynchronizationContext` captures original thread
+
+---
+
+# Flow with SynchronizationContext
+
+## Before await
+
+* Current context captured
+
+## During await
+
+* Thread released
+
+## After task completion
+
+* Continuation posted back to captured context
+
+---
+
+# Example in WPF/WinForms
+
+```csharp id="6l5cg2"
+private async void button_Click(object sender, EventArgs e)
+{
+    label1.Text = "Loading...";
+
+    await Task.Delay(3000);
+
+    label1.Text = "Completed";
+}
+```
+
+UI remains responsive because continuation returns to UI thread.
+
+---
+
+# What is ConfigureAwait(false)?
+
+Used to avoid capturing `SynchronizationContext`.
+
+```csharp id="2tp9tm"
+await Task.Delay(1000).ConfigureAwait(false);
+```
+
+---
+
+# Why Use ConfigureAwait(false)?
+
+Improves performance by avoiding thread marshaling.
+
+Mostly used in:
+
+* Libraries
+* Backend services
+* ASP.NET Core
+
+---
+
+# Difference
+
+| With ConfigureAwait(false)          | Without ConfigureAwait(false) |
+| ----------------------------------- | ----------------------------- |
+| Does not return to original context | Returns to captured context   |
+| Better performance                  | Safer for UI updates          |
+| Used in libraries/services          | Used in UI apps               |
+
+---
+
+# Important ASP.NET Difference
+
+## ASP.NET Framework
+
+Uses `SynchronizationContext`.
+
+## ASP.NET Core
+
+Does NOT use `SynchronizationContext`.
+
+That is why `ConfigureAwait(false)` has less impact in ASP.NET Core.
+
+---
+
+# Common Mistakes
+
+## 1. Using .Result or .Wait()
+
+```csharp id="3m1ghp"
+var data = GetDataAsync().Result;
+```
+
+Can cause:
+
+* Deadlocks
+* Thread blocking
+
+---
+
+## 2. async void
+
+Avoid except event handlers.
+
+Bad:
+
+```csharp id="3cz6a5"
+public async void Save()
+{
+}
+```
+
+Good:
+
+```csharp id="y4m8u4"
+public async Task Save()
+{
+}
+```
+
+---
+
+# Real-Time Scenario
+
+## E-Commerce Website
+
+### Without async
+
+* Every request blocks thread
+* Poor scalability
+
+### With async
+
+* Threads freed during DB/API calls
+* More concurrent users handled
+
+---
+
+# Interview Key Points
+
+## async/await
+
+* Non-blocking asynchronous programming
+* Improves responsiveness and scalability
+
+## SynchronizationContext
+
+* Controls continuation thread after await
+* Important in UI apps
+
+## ConfigureAwait(false)
+
+* Avoids context capture
+* Improves performance
+
+---
+
+# 52 **What are record types in C# and when would you use them over class?**
+
+---
+
+# What is a Record Type in C#?
+
+A `record` is a reference type introduced in **C# 9** that is mainly used for:
+
+* Immutable data
+* Value-based equality
+* Data transfer objects (DTOs)
+* Read-only models
+
+Records reduce boilerplate code.
+
+---
+
+# Basic Syntax
+
+```csharp id="y7f0ps"
+public record Employee(string Name, int Age);
+```
+
+Usage:
+
+```csharp id="2s5km8"
+var emp1 = new Employee("Aman", 28);
+var emp2 = new Employee("Aman", 28);
+
+Console.WriteLine(emp1 == emp2);
+```
+
+Output:
+
+```txt id="l7ihys"
+True
+```
+
+---
+
+# Why Output is True?
+
+Because records use:
+
+## Value-based equality
+
+They compare:
+
+* Property values
+
+Instead of:
+
+* Memory references
+
+---
+
+# Class vs Record
+
+## Class Example
+
+```csharp id="2b2mzy"
+public class Employee
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+}
+```
+
+```csharp id="djjymh"
+var emp1 = new Employee { Name = "Aman", Age = 28 };
+var emp2 = new Employee { Name = "Aman", Age = 28 };
+
+Console.WriteLine(emp1 == emp2);
+```
+
+Output:
+
+```txt id="ym3s4u"
+False
+```
+
+Because class uses:
+
+## Reference equality
+
+---
+
+# Record Features
+
+| Feature                  | Record       | Class            |
+| ------------------------ | ------------ | ---------------- |
+| Equality Type            | Value-based  | Reference-based  |
+| Immutable Support        | Excellent    | Manual           |
+| Boilerplate Code         | Less         | More             |
+| Best For                 | DTOs, Models | Business objects |
+| Supports with expression | ✅            | ❌                |
+
+---
+
+# Immutability in Records
+
+Records encourage immutable objects.
+
+```csharp id="jlwm0m"
+public record Employee(string Name, int Age);
+```
+
+Properties are init-only internally.
+
+---
+
+# with Expression
+
+Creates modified copy of record.
+
+```csharp id="e7vxg6"
+var emp1 = new Employee("Aman", 28);
+
+var emp2 = emp1 with { Age = 30 };
+```
+
+---
+
+# Real-Time Example
+
+## API Response DTO
+
+```csharp id="xryvjo"
+public record UserDto(
+    int Id,
+    string Name,
+    string Email
+);
+```
+
+Why record?
+
+* Immutable
+* Lightweight
+* Easy comparison
+* Cleaner code
+
+---
+
+# When to Use Record?
+
+Use records when:
+
+* Object represents data only
+* Immutability is preferred
+* Need value equality
+* Working with DTOs
+* Using CQRS/Event-driven systems
+
+Examples:
+
+* API models
+* Request/response objects
+* Configuration models
+* Event messages
+
+---
+
+# When to Use Class?
+
+Use classes when:
+
+* Object has behavior/business logic
+* Mutable state required
+* Entity Framework entities
+* Complex inheritance/business rules
+
+Examples:
+
+* Services
+* Domain entities
+* Managers
+* Business objects
+
+---
+
+# Record Types
+
+## Positional Record
+
+```csharp id="f6e9lr"
+public record Product(int Id, string Name);
+```
+
+---
+
+## Standard Record
+
+```csharp id="u3g3e8"
+public record Product
+{
+    public int Id { get; init; }
+    public string Name { get; init; }
+}
+```
+
+---
+
+# Record Struct
+
+C# also supports record structs.
+
+```csharp id="3k0ct0"
+public readonly record struct Point(int X, int Y);
+```
+
+Value type + value equality.
+
+---
+
+# Equality Internally
+
+Records automatically generate:
+
+* Equals()
+* GetHashCode()
+* ToString()
+
+---
+
+# ToString Example
+
+```csharp id="v5mvz0"
+Console.WriteLine(emp1);
+```
+
+Output:
+
+```txt id="5lcg91"
+Employee { Name = Aman, Age = 28 }
+```
+
+---
+
+# Real-Time Scenario
+
+## Microservices Communication
+
+```csharp id="n0r78p"
+public record OrderCreatedEvent(
+    int OrderId,
+    decimal Amount
+);
+```
+
+Why record?
+
+* Immutable event
+* Easy comparison
+* Safer data sharing
+
+---
+
+# Important Interview Point
+
+## Main Difference
+
+### Class
+
+* Reference equality
+* Mutable by default
+* Good for behavior-rich objects
+
+### Record
+
+* Value equality
+* Immutable-friendly
+* Good for data-centric objects
+
+---
+
+# Performance Consideration
+
+Records are reference types by default.
+
+They are not always faster than classes.
+
+Choose based on:
+
+* Design
+* Immutability
+* Equality requirements
+
+Not only performance.
+
+---
+
+# 53 **What is the difference between `Func<T>`, `Action<T>`, and `Predicate<T>` in C#?**
+
+---
+
+# Overview
+
+`Func`, `Action`, and `Predicate` are built-in generic delegates in C#.
+
+They are commonly used in:
+
+* LINQ
+* Lambda expressions
+* Callbacks
+* Event handling
+* Functional programming
+
+---
+
+# Quick Difference
+
+| Delegate       | Returns Value  | Parameters | Purpose                              |
+| -------------- | -------------- | ---------- | ------------------------------------ |
+| `Func<T>`      | ✅ Yes          | 0 to 16    | Performs operation and returns value |
+| `Action<T>`    | ❌ No           | 0 to 16    | Performs operation only              |
+| `Predicate<T>` | ✅ Boolean only | 1          | Checks condition                     |
+
+---
+
+# 1. Func<T>
+
+`Func` is used when:
+
+* Method returns a value
+
+The **last generic parameter** is always the return type.
+
+---
+
+## Syntax
+
+```csharp id="9nrp0q"
+Func<int, int, int> add;
+```
+
+Meaning:
+
+* Takes two `int`
+* Returns one `int`
+
+---
+
+## Example
+
+```csharp id="prg6pi"
+Func<int, int, int> add = (a, b) => a + b;
+
+Console.WriteLine(add(10, 20));
+```
+
+Output:
+
+```txt id="9l9q1m"
+30
+```
+
+---
+
+# Real-Time Example
+
+## Calculate Discount
+
+```csharp id="tyup9w"
+Func<decimal, decimal> calculateGST =
+    amount => amount * 0.18m;
+```
+
+---
+
+# 2. Action<T>
+
+`Action` is used when:
+
+* Method does NOT return anything (`void`)
+
+---
+
+## Syntax
+
+```csharp id="0mjlwm"
+Action<string> print;
+```
+
+Meaning:
+
+* Takes one string parameter
+* Returns nothing
+
+---
+
+## Example
+
+```csharp id="7b7mw9"
+Action<string> print = name =>
+{
+    Console.WriteLine(name);
+};
+
+print("Aman");
+```
+
+---
+
+# Real-Time Example
+
+## Logging
+
+```csharp id="0x7xtl"
+Action<string> logger =
+    message => Console.WriteLine(message);
+```
+
+---
+
+# 3. Predicate<T>
+
+`Predicate<T>` is used when:
+
+* Method returns only `bool`
+* Used for condition checking/filtering
+
+---
+
+## Syntax
+
+```csharp id="jlwmkb"
+Predicate<int> isEven;
+```
+
+Meaning:
+
+* Takes one parameter
+* Returns bool
+
+---
+
+## Example
+
+```csharp id="7ijay0"
+Predicate<int> isEven = number => number % 2 == 0;
+
+Console.WriteLine(isEven(4));
+```
+
+Output:
+
+```txt id="qrd1hl"
+True
+```
+
+---
+
+# Real-Time Example
+
+## Employee Validation
+
+```csharp id="0gqz6h"
+Predicate<Employee> isAdult =
+    emp => emp.Age >= 18;
+```
+
+---
+
+# Visual Understanding
+
+| Delegate  | Example                        |
+| --------- | ------------------------------ |
+| Func      | Input → Process → Return Value |
+| Action    | Input → Process                |
+| Predicate | Input → True/False             |
+
+---
+
+# Parameter Rules
+
+---
+
+## Func
+
+```csharp id="i9h6q2"
+Func<T1, T2, TResult>
+```
+
+Example:
+
+```csharp id="0dkdd6"
+Func<int, int, string>
+```
+
+* Two inputs
+* One string return
+
+---
+
+## Action
+
+```csharp id="3z9fbi"
+Action<T1, T2>
+```
+
+No return value.
+
+---
+
+## Predicate
+
+```csharp id="v25cv2"
+Predicate<T>
+```
+
+Always:
+
+* One input
+* Bool return
+
+---
+
+# LINQ Usage Examples
+
+---
+
+## Func with Select
+
+```csharp id="3ul0br"
+var names = employees.Select(e => e.Name);
+```
+
+Internally uses:
+
+```csharp id="0m8q0k"
+Func<Employee, string>
+```
+
+---
+
+## Predicate with Find
+
+```csharp id="vb3qlm"
+var result = list.Find(x => x > 10);
+```
+
+Internally uses:
+
+```csharp id="smz2cw"
+Predicate<int>
+```
+
+---
+
+## Action with ForEach
+
+```csharp id="jlwm4y"
+list.ForEach(x => Console.WriteLine(x));
+```
+
+Internally uses:
+
+```csharp id="z1vm29"
+Action<int>
+```
+
+---
+
+# Custom Delegate vs Built-In Delegates
+
+Instead of:
+
+```csharp id="9pd6yx"
+delegate int AddDelegate(int a, int b);
+```
+
+Use:
+
+```csharp id="7pjlwm"
+Func<int, int, int>
+```
+
+Cleaner and reusable.
+
+---
+
+# When to Use Which?
+
+| Scenario                  | Use       |
+| ------------------------- | --------- |
+| Need return value         | Func      |
+| No return value           | Action    |
+| Need true/false condition | Predicate |
+
+---
+
+# Important Interview Point
+
+## Main Difference
+
+### Func
+
+Returns any type.
+
+### Action
+
+Returns nothing.
+
+### Predicate
+
+Returns only bool.
+
+---
+
+# Real-Time Scenario
+
+## E-Commerce Application
+
+### Func
+
+Calculate tax:
+
+```csharp id="2v49z7"
+Func<decimal, decimal> taxCalculator
+```
+
+### Action
+
+Send log:
+
+```csharp id="6m0w4v"
+Action<string> log
+```
+
+### Predicate
+
+Validate stock:
+
+```csharp id="1lb46k"
+Predicate<Product> inStock
+```
 
 
+# 53 **What is `IDisposable` in C# and when should you implement it?**
+
+---
+
+# What is IDisposable?
+
+`IDisposable` is an interface in C# used to release unmanaged resources manually.
+
+Namespace:
+
+```csharp id="vjlwmm"
+System
+```
+
+It contains one method:
+
+```csharp id="xyxydn"
+void Dispose();
+```
+
+---
+
+# Why is IDisposable Needed?
+
+.NET has:
+
+* Garbage Collector (GC)
+
+GC automatically cleans:
+
+* Managed memory
+
+But GC does NOT immediately clean:
+
+* File handles
+* Database connections
+* Network sockets
+* Streams
+* Unmanaged resources
+
+So we use:
+
+## IDisposable
+
+to release resources properly.
+
+---
+
+# Common Resources That Need Disposal
+
+| Resource             | Example           |
+| -------------------- | ----------------- |
+| File Streams         | FileStream        |
+| Database Connections | SqlConnection     |
+| Network Resources    | HttpClientHandler |
+| Graphics Resources   | Bitmap            |
+| Streams              | MemoryStream      |
+
+---
+
+# Basic Example
+
+```csharp id="pkjz95"
+public class MyResource : IDisposable
+{
+    public void Dispose()
+    {
+        Console.WriteLine("Resources Released");
+    }
+}
+```
+
+Usage:
+
+```csharp id="otjlwm"
+var resource = new MyResource();
+
+resource.Dispose();
+```
+
+---
+
+# Real-Time Example
+
+## FileStream
+
+```csharp id="u2ghpq"
+FileStream fs = new FileStream(
+    "test.txt",
+    FileMode.Open
+);
+
+fs.Dispose();
+```
+
+If not disposed:
+
+* File may remain locked
+* Memory leak possible
+
+---
+
+# Best Practice → using Statement
+
+```csharp id="jlwmqt"
+using (FileStream fs = new FileStream("test.txt", FileMode.Open))
+{
+    // Work with file
+}
+```
+
+What happens internally?
+
+```csharp id="cj7zrz"
+try
+{
+}
+finally
+{
+    fs.Dispose();
+}
+```
+
+---
+
+# Modern Using Declaration (C# 8)
+
+```csharp id="fjlwmm"
+using FileStream fs =
+    new FileStream("test.txt", FileMode.Open);
+```
+
+Cleaner syntax.
+
+---
+
+# Managed vs Unmanaged Resources
+
+## Managed Resources
+
+Handled by GC.
+
+Examples:
+
+* List
+* String
+* Objects
+
+---
+
+## Unmanaged Resources
+
+NOT handled directly by GC.
+
+Examples:
+
+* File handles
+* COM objects
+* OS resources
+
+These require `Dispose()`.
+
+---
+
+# IDisposable Pattern
+
+Proper implementation:
+
+```csharp id="sll3ae"
+public class MyClass : IDisposable
+{
+    private bool disposed = false;
+
+    public void Dispose()
+    {
+        Dispose(true);
+
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposed)
+        {
+            if (disposing)
+            {
+                // Dispose managed resources
+            }
+
+            // Free unmanaged resources
+
+            disposed = true;
+        }
+    }
+
+    ~MyClass()
+    {
+        Dispose(false);
+    }
+}
+```
+
+---
+
+# What is GC.SuppressFinalize?
+
+```csharp id="xrwjlwm"
+GC.SuppressFinalize(this);
+```
+
+Tells GC:
+
+* Finalizer already handled
+* No need to call destructor
+
+Improves performance.
+
+---
+
+# What is Finalizer?
+
+```csharp id="a17lj0"
+~MyClass()
+{
+}
+```
+
+Used as backup cleanup mechanism.
+
+Runs when:
+
+* GC collects object
+
+But:
+
+* Non-deterministic
+* Slower than Dispose
+
+---
+
+# Dispose vs Finalize
+
+| Dispose        | Finalize                |
+| -------------- | ----------------------- |
+| Manual cleanup | Automatic cleanup by GC |
+| Fast           | Slower                  |
+| Deterministic  | Non-deterministic       |
+| Recommended    | Backup only             |
+
+---
+
+# When Should You Implement IDisposable?
+
+Implement when your class:
+
+* Uses unmanaged resources
+* Holds disposable objects
+* Uses streams/connections/files
+
+---
+
+# Example
+
+```csharp id="zjlwmx"
+public class ReportService : IDisposable
+{
+    private readonly SqlConnection _connection;
+
+    public ReportService()
+    {
+        _connection = new SqlConnection("connection");
+    }
+
+    public void Dispose()
+    {
+        _connection.Dispose();
+    }
+}
+```
+
+---
+
+# Real-Time Scenario
+
+## Database Connection
+
+```csharp id="2gkgg5"
+using SqlConnection con =
+    new SqlConnection(connectionString);
+
+await con.OpenAsync();
+```
+
+Why?
+
+* Releases DB connection back to pool
+* Prevents connection leaks
+
+---
+
+# Important Interview Point
+
+## Garbage Collector does NOT replace IDisposable
+
+GC handles memory only.
+
+`Dispose()` handles:
+
+* External/unmanaged resources
+
+---
+
+# Common Mistakes
+
+## 1. Forgetting Dispose()
+
+Can cause:
+
+* Memory leaks
+* File locks
+* Connection exhaustion
+
+---
+
+## 2. Using Object After Dispose
+
+```csharp id="twjlwm"
+fs.Dispose();
+
+fs.ReadByte();
+```
+
+Causes exception.
+
+---
+
+## 3. Not Disposing HttpClientHandler/Streams
+
+Can create:
+
+* Socket exhaustion
+* Resource leaks
+
+---
+
+# IDisposable in ASP.NET Core
+
+Commonly used with:
+
+* DbContext
+* Streams
+* Service scopes
+
+Example:
+
+```csharp id="jlwm4f"
+using var scope =
+    serviceProvider.CreateScope();
+```
+
+---
+
+# IAsyncDisposable
+
+For asynchronous cleanup.
+
+```csharp id="xwjlwm"
+public class MyService : IAsyncDisposable
+{
+    public async ValueTask DisposeAsync()
+    {
+        await Task.CompletedTask;
+    }
+}
+```
+
+Used with:
+
+```csharp id="vjlwm7"
+await using var service = new MyService();
+```
+
+---
+
+# Difference Between IDisposable and IAsyncDisposable
+
+| IDisposable         | IAsyncDisposable     |
+| ------------------- | -------------------- |
+| Synchronous cleanup | Asynchronous cleanup |
+| Dispose()           | DisposeAsync()       |
+| using               | await using          |
+
+---
 

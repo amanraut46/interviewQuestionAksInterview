@@ -2946,15 +2946,812 @@ context.Response.Headers.Add("CustomHeader", "Demo");
 
 ---
 
+# 49 **How does the middleware pipeline work in ASP.NET Core?**
 
+---
 
+# What is Middleware in ASP.NET Core?
 
+Middleware is a software component that:
 
+* Handles HTTP requests and responses
+* Executes in a pipeline
+* Can:
 
+  * Process request
+  * Pass request to next middleware
+  * Stop request
+  * Modify response
 
+---
 
+# Middleware Pipeline
 
+ASP.NET Core processes requests through a chain of middleware components.
 
+Flow:
 
+```txt id="s4d0od"
+Request → Middleware 1 → Middleware 2 → Middleware 3 → Response
+```
 
+Each middleware:
 
+1. Receives request
+2. Performs some logic
+3. Calls next middleware
+4. Receives response back
+
+---
+
+# Real-Time Example
+
+## Request Flow
+
+```txt id="dyjlwm"
+Browser Request
+    ↓
+Authentication Middleware
+    ↓
+Authorization Middleware
+    ↓
+Logging Middleware
+    ↓
+Endpoint Middleware
+    ↓
+Response Returned
+```
+
+---
+
+# Where Middleware is Configured?
+
+Inside:
+
+## Program.cs
+
+---
+
+# Basic Example
+
+```csharp id="x0o9k7"
+var builder = WebApplication.CreateBuilder(args);
+
+var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    Console.WriteLine("Before Next Middleware");
+
+    await next();
+
+    Console.WriteLine("After Next Middleware");
+});
+
+app.Run(async context =>
+{
+    await context.Response.WriteAsync("Hello");
+});
+
+app.Run();
+```
+
+---
+
+# How It Works
+
+## Request Phase
+
+```txt id="jlwmgb"
+Before Next Middleware
+```
+
+Runs before next middleware.
+
+---
+
+## Response Phase
+
+```txt id="wjlwm9"
+After Next Middleware
+```
+
+Runs after response comes back.
+
+---
+
+# Important Concept
+
+Middleware executes:
+
+## In order during request
+
+and
+
+## In reverse order during response
+
+---
+
+# Visual Flow
+
+```txt id="jlwm2l"
+Request →
+
+Middleware A
+    ↓
+Middleware B
+    ↓
+Middleware C
+
+Response ←
+Middleware C
+Middleware B
+Middleware A
+```
+
+---
+
+# Common Built-In Middleware
+
+| Middleware          | Purpose                   |
+| ------------------- | ------------------------- |
+| UseRouting          | Route matching            |
+| UseAuthentication   | User authentication       |
+| UseAuthorization    | Permission checking       |
+| UseStaticFiles      | Serve static files        |
+| UseCors             | Cross-origin requests     |
+| UseExceptionHandler | Global exception handling |
+| UseHttpsRedirection | Redirect HTTP to HTTPS    |
+
+---
+
+# Common Middleware Order
+
+```csharp id="jlwmvh"
+app.UseExceptionHandler();
+
+app.UseHttpsRedirection();
+
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
+
+app.MapControllers();
+```
+
+---
+
+# Why Middleware Order Matters?
+
+Middleware executes sequentially.
+
+Wrong order can break application.
+
+---
+
+# Example Problem
+
+❌ Wrong:
+
+```csharp id="kjlwm"
+app.UseAuthorization();
+
+app.UseAuthentication();
+```
+
+Authorization runs before authentication.
+
+User identity unavailable.
+
+---
+
+# Correct Order
+
+✅
+
+```csharp id="jlwmvu"
+app.UseAuthentication();
+
+app.UseAuthorization();
+```
+
+---
+
+# app.Use vs app.Run vs app.Map
+
+| Method | Purpose               |
+| ------ | --------------------- |
+| Use    | Calls next middleware |
+| Run    | Terminates pipeline   |
+| Map    | Branches pipeline     |
+
+---
+
+# app.Use Example
+
+```csharp id="bjlwm"
+app.Use(async (context, next) =>
+{
+    await next();
+});
+```
+
+Continues pipeline.
+
+---
+
+# app.Run Example
+
+```csharp id="jlwmgg"
+app.Run(async context =>
+{
+    await context.Response.WriteAsync("End");
+});
+```
+
+Stops pipeline.
+
+No middleware executes after this.
+
+---
+
+# app.Map Example
+
+```csharp id="jlwm1h"
+app.Map("/admin", adminApp =>
+{
+    adminApp.Run(async context =>
+    {
+        await context.Response.WriteAsync("Admin");
+    });
+});
+```
+
+Creates separate branch pipeline.
+
+---
+
+# Custom Middleware
+
+---
+
+## Step 1: Create Middleware
+
+```csharp id="jlwmnp"
+public class LoggingMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public LoggingMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task Invoke(HttpContext context)
+    {
+        Console.WriteLine("Request Started");
+
+        await _next(context);
+
+        Console.WriteLine("Request Completed");
+    }
+}
+```
+
+---
+
+## Step 2: Register Middleware
+
+```csharp id="jlwm4v"
+app.UseMiddleware<LoggingMiddleware>();
+```
+
+---
+
+# What is RequestDelegate?
+
+`RequestDelegate` represents:
+
+## Next middleware in pipeline
+
+```csharp id="jlwmfr"
+private readonly RequestDelegate _next;
+```
+
+Calling:
+
+```csharp id="jlwm9d"
+await _next(context);
+```
+
+passes control to next middleware.
+
+---
+
+# Short-Circuiting
+
+Middleware can stop request pipeline.
+
+Example:
+
+```csharp id="jlwmk2"
+app.Use(async (context, next) =>
+{
+    if (!context.User.Identity.IsAuthenticated)
+    {
+        context.Response.StatusCode = 401;
+
+        return;
+    }
+
+    await next();
+});
+```
+
+---
+
+# Real-Time Scenario
+
+## E-Commerce Website Request
+
+```txt id="1pjlwm"
+Request →
+Exception Middleware →
+Logging Middleware →
+Authentication →
+Authorization →
+Controller →
+Response
+```
+
+---
+
+# Middleware vs Filters
+
+| Middleware             | Filters               |
+| ---------------------- | --------------------- |
+| Runs for every request | Runs only MVC actions |
+| Global pipeline        | MVC pipeline          |
+| Works before MVC       | Inside MVC            |
+
+---
+
+# Important Interview Point
+
+## Middleware Pipeline is:
+
+* Sequential
+* Ordered
+* Request/response based
+* Extensible
+
+---
+
+# ASP.NET Core Middleware Architecture
+
+Internally uses:
+
+* Chain of delegates
+* RequestDelegate pipeline
+
+Each middleware decides:
+
+* Continue request
+* Stop request
+* Modify request/response
+
+---
+
+# 50 **What are Minimal APIs in ASP.NET Core and how do they differ from Controller-based APIs?**
+
+---
+
+# What are Minimal APIs?
+
+Minimal APIs are a lightweight way to build HTTP APIs in ASP.NET Core without using:
+
+* Controllers
+* MVC infrastructure
+* Attributes
+
+Introduced in:
+
+## ASP.NET Core 6
+
+They help create:
+
+* Small APIs
+* Microservices
+* Fast endpoints
+* Lightweight backend services
+
+---
+
+# Basic Minimal API Example
+
+```csharp id="wrjlwm"
+var builder = WebApplication.CreateBuilder(args);
+
+var app = builder.Build();
+
+app.MapGet("/", () => "Hello World");
+
+app.Run();
+```
+
+---
+
+# How It Works
+
+```csharp id="jlwmx4"
+app.MapGet("/", () => "Hello World");
+```
+
+Creates:
+
+* HTTP GET endpoint
+* Route `/`
+
+without controller.
+
+---
+
+# Controller-Based API Example
+
+```csharp id="jlwmcp"
+[ApiController]
+[Route("api/[controller]")]
+public class ProductController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get()
+    {
+        return Ok("Hello World");
+    }
+}
+```
+
+---
+
+# Main Difference
+
+| Minimal API         | Controller API           |
+| ------------------- | ------------------------ |
+| Lightweight         | Structured               |
+| No controllers      | Uses controllers         |
+| Less boilerplate    | More boilerplate         |
+| Faster startup      | Slightly heavier         |
+| Best for small APIs | Best for enterprise APIs |
+
+---
+
+# Minimal API Structure
+
+Everything is usually inside:
+
+## Program.cs
+
+Example:
+
+```csharp id="jlwmby"
+app.MapPost("/products", (Product product) =>
+{
+    return Results.Ok(product);
+});
+```
+
+---
+
+# Controller API Structure
+
+Uses:
+
+* Controllers folder
+* Actions
+* Attributes
+* MVC pattern
+
+---
+
+# Request Handling Comparison
+
+---
+
+## Minimal API
+
+```csharp id="jlwm3m"
+app.MapGet("/users/{id}", (int id) =>
+{
+    return $"User {id}";
+});
+```
+
+---
+
+## Controller API
+
+```csharp id="jlwm5h"
+[HttpGet("{id}")]
+public IActionResult GetUser(int id)
+{
+    return Ok($"User {id}");
+}
+```
+
+---
+
+# Dependency Injection
+
+Both support Dependency Injection.
+
+---
+
+## Minimal API
+
+```csharp id="jlwm5k"
+app.MapGet("/users", (IUserService service) =>
+{
+    return service.GetUsers();
+});
+```
+
+---
+
+## Controller API
+
+```csharp id="jlwm91"
+public class UserController : ControllerBase
+{
+    private readonly IUserService _service;
+
+    public UserController(IUserService service)
+    {
+        _service = service;
+    }
+}
+```
+
+---
+
+# Validation Difference
+
+---
+
+## Controller API
+
+Automatic model validation:
+
+```csharp id="wjlwmu"
+[ApiController]
+```
+
+Automatically validates model state.
+
+---
+
+## Minimal API
+
+Validation is more manual.
+
+```csharp id="9jlwmj"
+if (string.IsNullOrEmpty(product.Name))
+{
+    return Results.BadRequest();
+}
+```
+
+---
+
+# Routing Difference
+
+| Minimal API    | Controller API    |
+| -------------- | ----------------- |
+| app.MapGet()   | [HttpGet]         |
+| app.MapPost()  | [HttpPost]        |
+| Fluent routing | Attribute routing |
+
+---
+
+# Performance
+
+Minimal APIs are generally:
+
+* Faster startup
+* Lower memory usage
+* Better for lightweight services
+
+Because:
+
+* Less MVC overhead
+
+---
+
+# Real-Time Use Cases
+
+## Minimal APIs
+
+Best for:
+
+* Microservices
+* Small APIs
+* Serverless APIs
+* Lightweight backend
+* Prototypes
+
+---
+
+## Controller APIs
+
+Best for:
+
+* Enterprise applications
+* Large projects
+* Complex business logic
+* Versioned APIs
+* Large teams
+
+---
+
+# Example CRUD in Minimal API
+
+```csharp id="6jlwm8"
+app.MapGet("/products", () =>
+{
+    return products;
+});
+
+app.MapPost("/products", (Product product) =>
+{
+    products.Add(product);
+
+    return Results.Created();
+});
+```
+
+---
+
+# Example CRUD in Controller API
+
+```csharp id="jlwm0l"
+[ApiController]
+[Route("api/products")]
+public class ProductController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Get()
+    {
+        return Ok();
+    }
+
+    [HttpPost]
+    public IActionResult Create(Product product)
+    {
+        return Created();
+    }
+}
+```
+
+---
+
+# Middleware Integration
+
+Both work with same:
+
+* Middleware pipeline
+* Authentication
+* Authorization
+* Dependency Injection
+
+---
+
+# Swagger Support
+
+Both support Swagger/OpenAPI.
+
+---
+
+## Minimal API
+
+```csharp id="jlwmx8"
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen();
+```
+
+---
+
+# Route Groups in Minimal APIs
+
+```csharp id="rjlwmh"
+var group = app.MapGroup("/products");
+
+group.MapGet("/", GetProducts);
+
+group.MapPost("/", CreateProduct);
+```
+
+Helps organize endpoints.
+
+---
+
+# Important Interview Point
+
+## Minimal APIs are NOT replacement for Controllers
+
+They are:
+
+* Alternative approach
+* Better for smaller/simple APIs
+
+Controllers still preferred for:
+
+* Complex enterprise systems
+
+---
+
+# Advantages of Minimal APIs
+
+| Advantage          | Description       |
+| ------------------ | ----------------- |
+| Less code          | Cleaner syntax    |
+| Faster development | Quick endpoints   |
+| Better performance | Lower overhead    |
+| Easy learning      | Simpler structure |
+
+---
+
+# Limitations of Minimal APIs
+
+| Limitation        | Description              |
+| ----------------- | ------------------------ |
+| Less structured   | Harder in large projects |
+| Validation manual | Less automatic behavior  |
+| Large file issue  | Program.cs can grow huge |
+| Less separation   | Business logic can mix   |
+
+---
+
+# Real-Time Scenario
+
+## Microservice
+
+A notification service:
+
+```txt id="jlwm4n"
+POST /send-email
+POST /send-sms
+```
+
+Minimal API is ideal.
+
+---
+
+## Enterprise ERP System
+
+Large modules:
+
+* Users
+* Billing
+* Reports
+* Inventory
+
+Controller-based API is better.
+
+---
+
+# Common Interview Follow-Up Questions
+
+1. Why were Minimal APIs introduced?
+2. Difference between Minimal APIs and MVC?
+3. Are Minimal APIs faster?
+4. Can Minimal APIs use Dependency Injection?
+5. Can Minimal APIs use authentication and authorization?
+6. What is route grouping?
+7. Can we use Swagger with Minimal APIs?
+8. When should you avoid Minimal APIs?
+9. Difference between endpoint routing and controller routing?
+10. Can Minimal APIs scale in enterprise applications?
